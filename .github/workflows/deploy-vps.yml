@@ -222,3 +222,32 @@ jobs:
             echo ""
             echo "Set this as AI_BACKEND_URL in the Cloudflare Worker."
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify public Worker health reaches Nano
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORKER_URL="https://christy-ai-1.christygijo82.workers.dev"
+          HEALTH=""
+          for i in $(seq 1 10); do
+            HEALTH="$(curl -fsS --max-time 15 "$WORKER_URL/api/health" || true)"
+            if [ -n "$HEALTH" ] && python -c 'import json,sys; d=json.loads(sys.argv[1]); assert d.get("chat_backend") == "nano_api", d' "$HEALTH"; then
+              echo "Public Worker health passed: Nano model connected."
+              break
+            fi
+            if [ "$i" -eq 10 ]; then
+              echo "::error::Public Worker still cannot reach the Nano backend."
+              echo "$HEALTH"
+              exit 1
+            fi
+            sleep 3
+          done
+
+      - name: Verify public Worker chat inference
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORKER_URL="https://christy-ai-1.christygijo82.workers.dev"
+          PAYLOAD='{"messages":[{"role":"user","content":"Say hello in a few words."}],"use_web_search":false}'
+          RESPONSE="$(curl -fsS --max-time 180 -X POST "$WORKER_URL/api/chat" -H 'content-type: application/json' --data "$PAYLOAD")"
+          python -c 'import json,sys; d=json.loads(sys.argv[1]); reply=d.get("reply"); assert isinstance(reply,str) and reply.strip(), d; print("Public Worker chat passed; reply characters:", len(reply))' "$RESPONSE"
