@@ -164,7 +164,9 @@ For a private model repository, set `HF_TOKEN` as a backend secret with read acc
 
 ### Deploy the web app
 
-A simple deployment is:
+The live site is served by the Cloudflare Worker. Its chat route proxies to the Python Nano inference API only when the Worker variable `AI_BACKEND_URL` is configured. For the Enzonic VPS deployment path, see [deploy/vps/README.md](deploy/vps/README.md) and run the [Deploy to Enzonic VPS workflow](https://github.com/christy395/christy-ai-1/actions/workflows/deploy-enzonic-vps.yml).
+
+A simple deployment for other environments is:
 
 - Deploy \`backend/\` as a Python web service. Use the start command \`uvicorn app.main:app --host 0.0.0.0 --port $PORT\` and set the root directory to \`backend\`.
 - Deploy \`frontend/\` as a static/Vite site. Set \`VITE_API_URL\` to the public backend origin, without a trailing slash.
