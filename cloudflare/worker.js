@@ -32,7 +32,7 @@ document.addEventListener('keydown',event=>{if(event.key==='Escape')closeAuth();
 check();initAuth();initVoice();
 </script></body></html>`;
 
-const PBKDF2_ITERATIONS = 120000;
+const PBKDF2_ITERATIONS = 100000;
 const SESSION_SECONDS = 30 * 24 * 60 * 60;
 const encoder = new TextEncoder();
 function hex(bytes) { return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join(''); }
