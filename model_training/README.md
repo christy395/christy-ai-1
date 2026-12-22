@@ -40,10 +40,11 @@ GitHub-hosted CPU runner. It can be started from Actions → Train Christy AI 1
 Nano → Run workflow. It also runs when the training script or model changes
 on main.
 
-Defaults are intentionally bounded for a CPU experiment. You can change the
-step and sample limits from the workflow's Run workflow form. A checkpoint
-cache allows later runs to continue training when GitHub restores the cache;
-cache eviction is controlled by GitHub and is not guaranteed.
+The workflow now allows up to 100,000 additional CPU steps per run. The last
+verified training run completed at step 80,600. A checkpoint cache can continue
+from that saved state when GitHub restores the cache; cache eviction is
+controlled by GitHub and is not guaranteed. You can change the step and sample
+limits from the workflow's Run workflow form.
 
 Each run uploads a model/checkpoint artifact. To also upload the resulting
 model to your Hugging Face model repository, configure:
