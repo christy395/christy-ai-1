@@ -1,0 +1,26 @@
+services:
+  model-api:
+    build:
+      context: ./backend
+    container_name: christy-ai-1-api
+    restart: unless-stopped
+    environment:
+      AI_PROVIDER: nano
+      NANO_MODEL_DIR: /models
+      NANO_THREADS: "1"
+      NANO_MAX_NEW_TOKENS: "96"
+      PORT: "8000"
+      CORS_ORIGINS: "*"
+    volumes:
+      - ./model:/models:ro
+    ports:
+      - "127.0.0.1:8000:8000"
+    mem_limit: 1500m
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: christy-ai-1-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://model-api:8000
+    depends_on:
+      - model-api
