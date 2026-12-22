@@ -7,8 +7,8 @@ This deploys the **project's own PyTorch Nano checkpoint**. It does not call Ope
 In the repository, open **Settings → Secrets and variables → Actions → New repository secret** and add:
 
 - `VPS_HOST`: the VPS public IP address or hostname.
-- `VPS_USER`: SSH user (the supplied Enzonic server uses `ubuntu`).
-- `VPS_PORT`: SSH port (optional; defaults to `30040`).
+- `VPS_USER`: optional SSH user override (defaults to `ubuntu`).
+- `VPS_PORT`: optional SSH port override (defaults to `30040`).
 - `VPS_SSH_PRIVATE_KEY`: the private SSH key whose public key is already authorized for that VPS user.
 
 Do not paste SSH passwords or private keys into chat, issues, or repository files. If the VPS does not yet authorize the key, ask the server owner to add its public key.
