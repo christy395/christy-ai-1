@@ -1,8 +1,19 @@
+import sys
 import unittest
+from pathlib import Path
 
 import torch
 
 from model import ChristyAI1Nano, ChristyNanoConfig, decode_tokens, encode_text
+
+BACKEND_DIR = Path(__file__).resolve().parents[1] / "backend"
+sys.path.insert(0, str(BACKEND_DIR))
+from app.nano_inference import (  # noqa: E402
+    FALLBACK_REPLY,
+    _build_prompt,
+    _clean_generated_text,
+    _looks_readable,
+)
 
 
 class ChristyNanoTests(unittest.TestCase):
@@ -33,6 +44,41 @@ class ChristyNanoTests(unittest.TestCase):
         model = ChristyAI1Nano(config)
         with self.assertRaises(ValueError):
             model(torch.randint(0, 256, (1, 9)))
+
+    def test_prompt_keeps_latest_question_inside_context(self):
+        history = [
+            {"role": "user", "content": "Earlier question"},
+            {"role": "assistant", "content": "Earlier answer"},
+            {"role": "user", "content": "Explain a short example"},
+        ]
+        prompt, question = _build_prompt(history, 128)
+        self.assertIn("<|USER|>\nExplain a short example\n<|ASSISTANT|>\n", prompt)
+        self.assertEqual(question, "Explain a short example")
+        self.assertLessEqual(len(encode_text(prompt)), 128)
+        self.assertNotIn("Earlier question", prompt)
+
+    def test_prompt_clips_long_text_without_losing_role_markers(self):
+        prompt, question = _build_prompt(
+            [{"role": "user", "content": "A" * 500}], 128
+        )
+        self.assertTrue(prompt.startswith("<|USER|>\n"))
+        self.assertTrue(prompt.endswith("\n<|ASSISTANT|>\n"))
+        self.assertLessEqual(len(encode_text(prompt)), 128)
+        self.assertGreater(len(question), 0)
+
+    def test_removes_next_turn_markers(self):
+        self.assertEqual(
+            _clean_generated_text("A readable answer<|USER|>extra"),
+            "A readable answer",
+        )
+
+    def test_rejects_sql_noise_for_unrelated_prompt(self):
+        self.assertFalse(_looks_readable("SELECT id FROM users;", "Hi"))
+        self.assertTrue(_looks_readable("SELECT id FROM users;", "Write an SQL query"))
+
+    def test_unreadable_output_uses_transparent_fallback(self):
+        self.assertFalse(_looks_readable("%%%%%%%\x00", "Hello"))
+        self.assertIn("experimental model", FALLBACK_REPLY)
 
 
 if __name__ == "__main__":
