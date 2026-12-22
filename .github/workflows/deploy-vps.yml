@@ -30,7 +30,7 @@ permissions:
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
     name: Deploy trained Nano model
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -55,6 +55,20 @@ jobs:
 
       - name: Check out source
         uses: actions/checkout@v4
+
+      - name: Test Nano inference helpers
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch==2.5.1+cpu --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install "huggingface-hub>=0.26,<1.0"
+
+      - name: Run Nano unit tests
+        run: python -m unittest discover -s model_training -p 'test_*.py' -v
 
       - name: Download trained model artifact
         uses: actions/download-artifact@v4
