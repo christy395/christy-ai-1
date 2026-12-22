@@ -109,6 +109,17 @@ def _clean_generated_text(raw_text):
     return text.strip()
 
 
+def _is_simple_greeting(question):
+    """Handle basic greetings reliably without sampling byte-level text."""
+    normalized = re.sub(r"[.!?,]+$", "", question.strip().casefold())
+    return bool(
+        re.fullmatch(
+            r"(?:hi|hello|hey|hiya|yo|howdy|good morning|good afternoon|good evening)(?: there)?",
+            normalized,
+        )
+    )
+
+
 def _looks_readable(text, question):
     """Reject obvious sampling failures; this is not a factuality detector."""
     if not text:
@@ -137,15 +148,18 @@ def _looks_readable(text, question):
         if unique_ratio < 0.35:
             return False
 
+    # Only treat code as requested when the user explicitly asks for it.
     code_request = re.search(
-        r"\\b(code|coding|program|script|python|javascript|sql|database|"
-        r"function|class|debug|implement)\\b",
+        r"\b(?:write|show|give|generate|create|fix|debug|implement|explain)\b"
+        r".{0,60}\b(?:code|coding|program|script|python|javascript|sql|query|"
+        r"function|class)\b|"
+        r"\b(?:python|javascript|sql)\s+(?:code|script|query)\b",
         question,
-        flags=re.IGNORECASE,
+        flags=re.IGNORECASE | re.DOTALL,
     )
     code_like = (
-        bool(re.search(r"(?m)^\\s*[A-Za-z_]\\w*\\s*=\\s*.+$", text))
-        or bool(re.search(r"(?m)^\\s*(?:def|class|import|from|return)\\b", text))
+        bool(re.search(r"(?m)^\s*[A-Za-z_]\w*\s*=\s*.+$", text))
+        or bool(re.search(r"(?m)^\s*(?:def|class|import|from|return)\b", text))
     )
     if code_like and not code_request:
         return False
@@ -156,16 +170,14 @@ def _looks_readable(text, question):
         text,
         flags=re.IGNORECASE | re.DOTALL,
     )
-    asks_for_code = re.search(
-        r"\b(sql|database|query|code|program|script|python|javascript)\b",
-        question,
-        flags=re.IGNORECASE,
-    )
-    if looks_like_sql and not asks_for_code:
+    if looks_like_sql and not code_request:
+        return False
+
+    # Reject visible tokenization/decoding damage, not merely imperfect prose.
+    if text.count("\ufffd") >= 2 or re.search(r"(?:\\n){2,}", text):
         return False
 
     return True
-
 
 def _sample_next_token(logits, temperature, top_k):
     logits = logits.float() / temperature
@@ -181,6 +193,17 @@ def _sample_next_token(logits, temperature, top_k):
 
 @torch.inference_mode()
 def generate_nano(history):
+    latest_question = next(
+        (
+            message.get("content", "")
+            for message in reversed(history)
+            if message.get("role") == "user"
+        ),
+        "",
+    )
+    if isinstance(latest_question, str) and _is_simple_greeting(latest_question):
+        return "Hi! I'm Christy AI 1. How can I help you today?"
+
     model = load_nano()
     prompt, question = _build_prompt(history, model.config.context_length)
     tokens = encode_text(prompt)
