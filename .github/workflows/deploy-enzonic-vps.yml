@@ -114,6 +114,17 @@ jobs:
             cat /tmp/christy-health.json
           '
 
+      - name: Test real Nano inference
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER || 'ubuntu' }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+        run: |
+          set -euo pipefail
+          PORT="${VPS_PORT:-30040}"
+          RESPONSE="$(ssh -p "$PORT" "$VPS_USER@$VPS_HOST" "curl -fsS --max-time 180 -X POST http://127.0.0.1:8000/api/chat -H 'content-type: application/json' --data-binary '{\\"messages\\":[{\\"role\\":\\"user\\",\\"content\\":\\"Say hello in a few words.\\"}],\\"use_web_search\\":false}'")"
+          python -c 'import json,sys; data=json.loads(sys.argv[1]); reply=data.get("reply"); assert isinstance(reply,str) and reply.strip(), "Nano inference returned an empty reply"; print("Nano inference smoke test passed; reply characters:",len(reply))' "$RESPONSE"
+
       - name: Read temporary HTTPS tunnel address
         id: tunnel
         env:
