@@ -84,3 +84,5 @@ async def chat(request: ChatRequest) -> ChatResponse:
     return ChatResponse(reply=reply, sources=sources)
 
 # Trigger a deployment to report the current backend tunnel URL.
+
+# Trigger end-to-end verification of the public Worker connection.
