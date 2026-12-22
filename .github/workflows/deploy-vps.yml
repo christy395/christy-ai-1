@@ -1,0 +1,198 @@
+name: Deploy Christy AI 1 to VPS
+
+on:
+  workflow_dispatch:
+    inputs:
+      training_run_id:
+        description: GitHub Actions run ID that contains the completed Nano training artifact
+        required: true
+        default: "51002155335"
+        type: string
+      training_artifact_name:
+        description: Training artifact name
+        required: true
+        default: "christy-ai-1-nano-4"
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy trained Nano model
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check deployment secrets
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER || 'ubuntu' }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
+          VPS_PASSWORD: ${{ secrets.VPS_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$VPS_HOST" ]; then
+            echo "::error::Add repository Actions secret VPS_HOST."
+            exit 1
+          fi
+          if [ -z "$VPS_SSH_PRIVATE_KEY" ] && [ -z "$VPS_PASSWORD" ]; then
+            echo "::error::Add either VPS_SSH_PRIVATE_KEY (recommended) or VPS_PASSWORD as a repository Actions secret."
+            exit 1
+          fi
+
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Download trained model artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.training_artifact_name }}
+          run-id: ${{ inputs.training_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: model_artifact
+
+      - name: Assemble deployment bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p bundle/backend bundle/model
+          cp -R backend/app backend/requirements.txt backend/Dockerfile bundle/backend/
+          MODEL_FILE="$(find model_artifact -type f -name model.pt -print -quit)"
+          CONFIG_FILE="$(find model_artifact -type f -name config.json -print -quit)"
+          if [ -z "$MODEL_FILE" ] || [ -z "$CONFIG_FILE" ]; then
+            echo "::error::The selected training artifact does not contain model.pt and config.json. Wait for a successful training run."
+            exit 1
+          fi
+          cp "$MODEL_FILE" bundle/model/model.pt
+          cp "$CONFIG_FILE" bundle/model/config.json
+          if [ -f "$(dirname "$MODEL_FILE")/training_metadata.json" ]; then
+            cp "$(dirname "$MODEL_FILE")/training_metadata.json" bundle/model/
+          fi
+          cp deploy/vps/docker-compose.yml bundle/docker-compose.yml
+          tar -czf christy-ai-deploy.tar.gz -C bundle .
+          ls -lh christy-ai-deploy.tar.gz bundle/model/
+
+      - name: Configure SSH authentication
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
+          VPS_PASSWORD: ${{ secrets.VPS_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          PORT="${VPS_PORT:-30040}"
+          if [ -n "$VPS_SSH_PRIVATE_KEY" ]; then
+            printf '%s\n' "$VPS_SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
+            chmod 600 ~/.ssh/id_ed25519
+            echo "SSH_AUTH_MODE=key" >> "$GITHUB_ENV"
+          elif [ -n "$VPS_PASSWORD" ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y sshpass
+            echo "SSH_AUTH_MODE=password" >> "$GITHUB_ENV"
+          else
+            echo "::error::No SSH authentication secret was supplied."
+            exit 1
+          fi
+          ssh-keyscan -p "$PORT" "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Copy bundle and start model API
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER || 'ubuntu' }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
+          VPS_PASSWORD: ${{ secrets.VPS_PASSWORD }}
+          SSH_AUTH_MODE: ${{ env.SSH_AUTH_MODE }}
+        run: |
+          set -euo pipefail
+          PORT="${VPS_PORT:-30040}"
+          if [ "$SSH_AUTH_MODE" = "key" ]; then
+            SSH_CMD=(ssh -i ~/.ssh/id_ed25519 -p "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes)
+            SCP_CMD=(scp -i ~/.ssh/id_ed25519 -P "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes)
+          else
+            export SSHPASS="$VPS_PASSWORD"
+            SSH_CMD=(sshpass -e ssh -p "$PORT" -o PreferredAuthentications=password -o PubkeyAuthentication=no -o StrictHostKeyChecking=yes)
+            SCP_CMD=(sshpass -e scp -P "$PORT" -o PreferredAuthentications=password -o PubkeyAuthentication=no -o StrictHostKeyChecking=yes)
+          fi
+          "${SCP_CMD[@]}" christy-ai-deploy.tar.gz "$VPS_USER@$VPS_HOST:/tmp/christy-ai-deploy.tar.gz"
+          "${SSH_CMD[@]}" "$VPS_USER@$VPS_HOST" 'set -e
+            if ! command -v docker >/dev/null 2>&1; then
+              curl -fsSL https://get.docker.com | sudo sh
+            fi
+            if ! docker compose version >/dev/null 2>&1; then
+              echo "Docker Compose plugin is required; install it on this VPS and rerun."
+              exit 1
+            fi
+            sudo mkdir -p /opt/christy-ai-1
+            sudo tar -xzf /tmp/christy-ai-deploy.tar.gz -C /opt/christy-ai-1
+            sudo chown -R "$USER":"$USER" /opt/christy-ai-1
+            cd /opt/christy-ai-1
+            sudo docker compose up -d --build --remove-orphans
+            for i in $(seq 1 30); do
+              if curl -fsS http://127.0.0.1:8000/api/health >/tmp/christy-health.json; then break; fi
+              sleep 2
+            done
+            cat /tmp/christy-health.json
+          '
+
+      - name: Test real Nano inference
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER || 'ubuntu' }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_PASSWORD: ${{ secrets.VPS_PASSWORD }}
+          SSH_AUTH_MODE: ${{ env.SSH_AUTH_MODE }}
+        run: |
+          set -euo pipefail
+          PORT="${VPS_PORT:-30040}"
+          if [ "$SSH_AUTH_MODE" = "key" ]; then
+            SSH_CMD=(ssh -i ~/.ssh/id_ed25519 -p "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes)
+          else
+            export SSHPASS="$VPS_PASSWORD"
+            SSH_CMD=(sshpass -e ssh -p "$PORT" -o PreferredAuthentications=password -o PubkeyAuthentication=no -o StrictHostKeyChecking=yes)
+          fi
+          PAYLOAD='{"messages":[{"role":"user","content":"Say hello in a few words."}],"use_web_search":false}'
+          PAYLOAD_B64="$(printf '%s' "$PAYLOAD" | base64 -w0)"
+          RESPONSE="$("${SSH_CMD[@]}" "$VPS_USER@$VPS_HOST" "printf '%s' '$PAYLOAD_B64' | base64 -d | curl -fsS --max-time 180 -X POST http://127.0.0.1:8000/api/chat -H 'content-type: application/json' --data-binary @-")"
+          python -c 'import json,sys; data=json.loads(sys.argv[1]); reply=data.get("reply"); assert isinstance(reply,str) and reply.strip(), "Nano inference returned an empty reply"; print("Nano inference smoke test passed; reply characters:",len(reply))' "$RESPONSE"
+
+      - name: Read temporary HTTPS tunnel address
+        id: tunnel
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER || 'ubuntu' }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_PASSWORD: ${{ secrets.VPS_PASSWORD }}
+          SSH_AUTH_MODE: ${{ env.SSH_AUTH_MODE }}
+        run: |
+          set -euo pipefail
+          PORT="${VPS_PORT:-30040}"
+          if [ "$SSH_AUTH_MODE" = "key" ]; then
+            SSH_CMD=(ssh -i ~/.ssh/id_ed25519 -p "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes)
+          else
+            export SSHPASS="$VPS_PASSWORD"
+            SSH_CMD=(sshpass -e ssh -p "$PORT" -o PreferredAuthentications=password -o PubkeyAuthentication=no -o StrictHostKeyChecking=yes)
+          fi
+          URL=""
+          for i in $(seq 1 30); do
+            URL="$("${SSH_CMD[@]}" "$VPS_USER@$VPS_HOST" "sudo docker logs christy-ai-1-tunnel 2>&1 | grep -Eo 'https://[a-z0-9-]+\.trycloudflare\.com' | head -n1" || true)"
+            [ -n "$URL" ] && break
+            sleep 2
+          done
+          if [ -z "$URL" ]; then
+            echo "::error::The model API started, but the temporary Cloudflare Tunnel URL could not be read from its logs."
+            exit 1
+          fi
+          echo "backend_url=$URL" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Christy AI 1 backend deployed"
+            echo ""
+            echo "Temporary HTTPS backend: $URL"
+            echo ""
+            echo "Set this as AI_BACKEND_URL in the Cloudflare Worker."
+          } >> "$GITHUB_STEP_SUMMARY"
