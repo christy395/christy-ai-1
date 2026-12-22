@@ -8,7 +8,9 @@ services:
       AI_PROVIDER: nano
       NANO_MODEL_DIR: /models
       NANO_THREADS: "1"
-      NANO_MAX_NEW_TOKENS: "160"\n      NANO_TEMPERATURE: "0.65"\n      NANO_TOP_K: "12"
+      NANO_MAX_NEW_TOKENS: "160"
+      NANO_TEMPERATURE: "0.65"
+      NANO_TOP_K: "12"
       PORT: "8000"
       CORS_ORIGINS: "*"
     volumes:
