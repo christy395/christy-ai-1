@@ -13,6 +13,13 @@ on:
         required: true
         default: "christy-ai-1-nano-2"
         type: string
+  push:
+    branches: [main]
+    paths:
+      - "backend/app/**"
+      - "backend/requirements.txt"
+      - "backend/Dockerfile"
+      - "deploy/vps/docker-compose.yml"
   workflow_run:
     workflows: ["Train Christy AI 1 Nano"]
     types: [completed]
@@ -52,8 +59,8 @@ jobs:
       - name: Download trained model artifact
         uses: actions/download-artifact@v4
         with:
-          name: ${{ github.event_name == 'workflow_run' && format('christy-ai-1-nano-{0}', github.event.workflow_run.run_number) || inputs.training_artifact_name }}
-          run-id: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || inputs.training_run_id }}
+          name: ${{ github.event_name == 'workflow_dispatch' && inputs.training_artifact_name || (github.event_name == 'workflow_run' && format('christy-ai-1-nano-{0}', github.event.workflow_run.run_number)) || 'christy-ai-1-nano-2' }}
+          run-id: ${{ github.event_name == 'workflow_dispatch' && inputs.training_run_id || (github.event_name == 'workflow_run' && github.event.workflow_run.id) || '50965342652' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: model_artifact
 
