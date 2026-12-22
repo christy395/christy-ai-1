@@ -53,4 +53,4 @@ export default {
     const headers =
 
 --- TRUNCATED ---
-Response was ~7,688 tokens (limit: 6,000). Use more specific queries to reduce response size
+Response was ~7,858 tokens (limit: 6,000). Use more specific queries to reduce response size
