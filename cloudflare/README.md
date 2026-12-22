@@ -29,6 +29,6 @@ Voice input uses the browser SpeechRecognition API where supported. Reply read-a
 
 ## Model inference
 
-The Worker deliberately does not call a third-party model. Its `POST /api/chat` route forwards requests to `/api/chat` on the configured `AI_BACKEND_URL` service. This variable must be configured as a Worker secret/setting pointing to the separately deployed FastAPI service that loads the Christy AI Nano checkpoint. It is not configured in this deployment yet, so chat requests return a clear 503 response rather than inventing a reply or silently using another provider.
+The Worker deliberately does not call a third-party assistant model. Its `POST /api/chat` route forwards requests to `/api/chat` on the configured `AI_BACKEND_URL` service. The setting is present, but it currently points to a direct VPS address and has not been verified as a working HTTPS origin. The VPS deployment workflow creates a temporary HTTPS tunnel; after a successful deployment, set `AI_BACKEND_URL` to the tunnel URL. Until then, chat requests should be treated as unavailable rather than silently falling back to another provider.
 
 Keep backend URLs private where appropriate and never store Hugging Face or other access tokens in browser code.
