@@ -82,3 +82,5 @@ async def chat(request: ChatRequest) -> ChatResponse:
 
     reply = await generate_reply(history, sources)
     return ChatResponse(reply=reply, sources=sources)
+
+# Trigger a deployment to report the current backend tunnel URL.
