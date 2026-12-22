@@ -16,7 +16,9 @@ on:
   push:
     branches: [main]
     paths:
-      - "model_training/**"
+      - "model_training/model.py"
+      - "model_training/train.py"
+      - "model_training/requirements.txt"
 
 permissions:
   contents: read
