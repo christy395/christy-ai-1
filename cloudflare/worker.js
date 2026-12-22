@@ -25,7 +25,40 @@ async function refreshAccount(){try{const response=await fetch('/api/auth/me',{c
 async function sendAuth(path,payload){const response=await fetch(path,{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.detail||'Account request failed.');return data;}
 authForm.addEventListener('submit',async event=>{event.preventDefault();authError.textContent='';const button=document.getElementById('authSubmit');button.disabled=true;button.textContent='Please wait…';try{const payload={email:authEmail.value,password:authPassword.value};if(authMode==='register')payload.display_name=authName.value;const data=await sendAuth('/api/auth/'+authMode,payload);currentUser=data.user;updateAccount();authForm.reset();closeAuth();}catch(error){authError.textContent=error.message||'Please try again.';}finally{button.disabled=false;button.textContent=authMode==='register'?'Create account':'Sign in';}});
 document.getElementById('authSwitch').addEventListener('click',()=>showAuth(authMode==='login'?'register':'login'));document.getElementById('authClose').addEventListener('click',closeAuth);authOverlay.addEventListener('click',event=>{if(event.target===authOverlay)closeAuth();});accountButton.addEventListener('click',async()=>{if(!currentUser){showAuth('login');return;}try{await sendAuth('/api/auth/logout',{});currentUser=null;updateAccount();}catch{authError.textContent='Could not sign out. Please try again.';}});
-function speakText(text){const synth=window.speechSynthesis;if(!synth||typeof SpeechSynthesisUtterance==='undefined'){voiceStatus.textContent='Read aloud is not available in this browser. Try Chrome or enable text-to-speech in device settings.';return;}const value=String(text||'').trim();if(!value){voiceStatus.textContent='There is no reply to read aloud yet.';return;}if(synth.speaking||synth.pending){synth.cancel();voiceStatus.textContent='Stopped reading.';return;}const utterance=new SpeechSynthesisUtterance(value);utterance.lang=voiceLanguage||'en-IN';utterance.rate=1;utterance.onstart=()=>{voiceStatus.textContent='Reading reply aloud…';};utterance.onend=()=>{voiceStatus.textContent='Read aloud finished.';};utterance.onerror=event=>{voiceStatus.textContent='Read aloud failed: '+(event.error||'speech engine error');};const voices=synth.getVoices?synth.getVoices():[];const lang=utterance.lang.toLowerCase();const preferred=voices.find(v=>String(v.lang||'').toLowerCase()===lang)||voices.find(v=>String(v.lang||'').toLowerCase().startsWith(lang.split('-')[0]));if(preferred)utterance.voice=preferred;synth.cancel();synth.speak(utterance);if(synth.paused)synth.resume();}
+function speakText(text){
+ const synth=window.speechSynthesis;
+ if(!synth||typeof SpeechSynthesisUtterance==='undefined'){
+  voiceStatus.textContent='Read aloud is not available in this browser. Try Chrome or enable text-to-speech in device settings.';
+  return;
+ }
+ const value=String(text||'').trim();
+ if(!value){voiceStatus.textContent='There is no reply to read aloud yet.';return;}
+ if(synth.speaking||synth.pending){
+  synth.cancel();
+  voiceStatus.textContent='Stopped reading.';
+  return;
+ }
+ const utterance=new SpeechSynthesisUtterance(value);
+ utterance.lang=voiceLanguage||'en-IN';
+ utterance.rate=0.95;
+ utterance.onstart=()=>{voiceStatus.textContent='Reading reply aloud…';};
+ utterance.onend=()=>{voiceStatus.textContent='Read aloud finished.';};
+ utterance.onerror=event=>{
+  if(event.error==='canceled'||event.error==='interrupted'){
+   voiceStatus.textContent='Speech stopped.';
+  }else{
+   voiceStatus.textContent='Read aloud failed: '+(event.error||'speech engine error');
+  }
+ };
+ const voices=synth.getVoices?synth.getVoices():[];
+ const lang=utterance.lang.toLowerCase();
+ const preferred=voices.find(v=>String(v.lang||'').toLowerCase()===lang)||voices.find(v=>String(v.lang||'').toLowerCase().startsWith(lang.split('-')[0]));
+ if(preferred)utterance.voice=preferred;
+ // Do not call cancel() immediately before speak(): on mobile browsers that can
+ // interrupt the new utterance even when there was nothing queued to cancel.
+ synth.speak(utterance);
+ if(synth.paused)synth.resume();
+}
 function initVoice(){const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;if(!window.isSecureContext){micButton.disabled=true;voiceStatus.textContent='Microphone input needs a secure HTTPS connection.';return;}if(!Speech){micButton.disabled=true;voiceStatus.textContent='Voice typing is unavailable in this browser. Open this site in Chrome to use the microphone.';}else{recognition=new Speech();recognition.lang=voiceLanguage;recognition.continuous=false;recognition.interimResults=true;let listening=false;recognition.onstart=()=>{listening=true;micButton.textContent='■ Stop';voiceStatus.textContent='Listening… speak now.';};recognition.onresult=event=>{let transcript='';for(let i=event.resultIndex;i<event.results.length;i++){if(event.results[i].isFinal)transcript+=event.results[i][0].transcript;}if(transcript.trim()){input.value=(input.value?input.value+' ':'')+transcript.trim();input.dispatchEvent(new Event('input',{bubbles:true}));voiceStatus.textContent='Voice text added. Press send when ready.';}};recognition.onerror=event=>{const messages={'not-allowed':'Microphone permission is blocked. Allow microphone access for this site in browser settings.','service-not-allowed':'The browser speech service is unavailable for this site.','audio-capture':'No microphone was detected. Check your device microphone.','no-speech':'No speech was detected. Tap Speak and try again.','network':'The browser speech service could not connect. Check your internet connection and retry.','aborted':'Voice typing was stopped.'};voiceStatus.textContent=messages[event.error]||('Voice input failed: '+event.error);};recognition.onend=()=>{listening=false;micButton.textContent='🎙 Speak';if(voiceStatus.textContent==='Listening… speak now.')voiceStatus.textContent='Ready. Tap Speak to try again.';};voiceLanguageSelect.addEventListener('change',()=>{voiceLanguage=voiceLanguageSelect.value;if(recognition){try{recognition.lang=voiceLanguage;}catch{}}voiceStatus.textContent='Voice language: '+voiceLanguageSelect.options[voiceLanguageSelect.selectedIndex].text;});micButton.addEventListener('click',async()=>{if(listening){recognition.stop();return;}micButton.disabled=true;voiceStatus.textContent='Checking microphone permission…';try{if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){const stream=await navigator.mediaDevices.getUserMedia({audio:true});stream.getTracks().forEach(track=>track.stop());}recognition.lang=voiceLanguage;recognition.start();}catch(error){const name=error&&error.name||'';voiceStatus.textContent=name==='NotAllowedError'||name==='PermissionDeniedError'?'Microphone permission is blocked. Allow it in browser site settings, then retry.':name==='NotFoundError'?'No microphone was found on this device.':'Could not start the microphone: '+(error&&error.message||'please retry');}finally{micButton.disabled=false;}});}}
 async function initAuth(){await refreshAccount();}
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closeAuth();});
@@ -136,8 +169,26 @@ export default {
         ];
         if (!env.AI_BACKEND_URL) return json({ detail: "Christy AI model inference is not deployed yet. The site will not send your prompt to another AI provider." }, 503);
         const target = new URL("/api/chat", env.AI_BACKEND_URL);
-        const upstream = await fetch(target.toString(), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: messages, use_web_search: false }) });
-        const payload = await upstream.json().catch(() => ({}));
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 90000);
+        let upstream;
+        try {
+          upstream = await fetch(target.toString(), {
+            method: "POST",
+            headers: { "content-type": "application/json", "accept": "application/json" },
+            body: JSON.stringify({ messages: messages, use_web_search: false }),
+            signal: controller.signal
+          });
+        } finally {
+          clearTimeout(timeout);
+        }
+        const payload = await upstream.json().catch(() => null);
+        if (!payload || typeof payload !== "object") {
+          return json({ detail: "The Christy AI backend returned an invalid response. Please try again." }, 502);
+        }
+        if (upstream.ok && (typeof payload.reply !== "string" || !payload.reply.trim())) {
+          return json({ detail: "The Christy AI backend returned an empty reply." }, 502);
+        }
         return json(payload, upstream.status);
       } catch (error) {
         return json({ detail: "The AI service could not complete this request. Please try again shortly." }, 502);
