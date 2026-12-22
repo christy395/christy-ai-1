@@ -127,7 +127,7 @@ Do not put tokens in code, notebooks, commits, or chat messages. Without both se
 
 ### Training limitations
 
-Christy AI 1 Nano is a tiny byte-level model with fewer than one million parameters. It is useful for learning and testing the end-to-end training process, but it will not become ChatGPT-like simply by running more CPU steps or adding a large dataset. A capable assistant generally requires a much larger pretrained model, substantial compute, carefully filtered data, evaluation, and safety tuning. The existing web chat backend is not yet connected to this Nano checkpoint.
+Christy AI 1 Nano is a tiny byte-level model with fewer than one million parameters. It is useful for learning and testing the end-to-end training process, but it will not become ChatGPT-like simply by running more CPU steps or adding a large dataset. A capable assistant generally requires a much larger pretrained model, substantial compute, carefully filtered data, evaluation, and safety tuning. The web chat backend now supports the Nano checkpoint through the `nano` provider. It requires trained weights and config to be supplied separately.
 
 For architecture, training options, and local usage, see [model_training/README.md](model_training/README.md).
 
@@ -142,6 +142,19 @@ TAVILY_API_KEY=your_tavily_key
 The user can then switch on **Web search** in the chat interface. Search is optional; chat still works without it.
 
 ## Deploy
+
+### Use the trained Christy AI 1 Nano model
+
+The backend defaults to `AI_PROVIDER=nano`. It needs `model.pt` and `config.json` from the **same completed training run**. The weights are not included in Git. Upload the training output files to a Hugging Face model repository, then set these backend environment variables:
+
+```env
+AI_PROVIDER=nano
+NANO_HF_REPO=your-account/your-model-repo
+```
+
+For a private model repository, set `HF_TOKEN` as a backend secret with read access. Alternatively, set `NANO_MODEL_DIR` to a directory containing both files on the backend server. The first chat request downloads and loads the model, so it may take longer. Nano is an experimental CPU model and may produce poor or incoherent answers. Web search is unavailable with Nano. Never put tokens in frontend environment variables.
+
+### Deploy the web app
 
 A simple deployment is:
 
@@ -195,7 +208,7 @@ This is a functional starter, not a production-hardened multi-user service. Befo
 - [x] GitHub Actions training workflow and checkpoint artifacts
 - [ ] Verify first completed training run and evaluate generations
 - [ ] Build a proper subword tokenizer and larger-model fine-tuning path
-- [ ] Connect a validated model to the chat backend
+- [x] Connect Nano inference to the chat backend (experimental; weights required)
 - [ ] User accounts and conversation history
 - [ ] Streaming responses
 - [ ] Production security, privacy, and usage controls
