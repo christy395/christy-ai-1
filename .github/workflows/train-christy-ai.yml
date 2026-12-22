@@ -6,12 +6,12 @@ on:
       max_steps:
         description: Additional CPU training steps
         required: false
-        default: "600"
+        default: "80000"
         type: string
       max_examples:
         description: Maximum OpenHermes records to stream
         required: false
-        default: "3000"
+        default: "1001551"
         type: string
   push:
     branches: [main]
@@ -29,10 +29,10 @@ jobs:
   train-cpu:
     name: Train on CPU
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 360
     env:
-      MAX_STEPS: ${{ inputs.max_steps || '600' }}
-      MAX_EXAMPLES: ${{ inputs.max_examples || '3000' }}
+      MAX_STEPS: ${{ inputs.max_steps || '80000' }}
+      MAX_EXAMPLES: ${{ inputs.max_examples || '1001551' }}
       HF_TOKEN: ${{ secrets.HF_TOKEN }}
       HF_MODEL_REPO: ${{ vars.HF_MODEL_REPO }}
     steps:
@@ -68,7 +68,7 @@ jobs:
           python model_training/train.py \
             --dataset teknium/OpenHermes-2.5 \
             --max-examples "$MAX_EXAMPLES" \
-            --max-bytes 500000 \
+            --max-bytes 2100000000 \
             --max-steps "$MAX_STEPS" \
             --batch-size 8 \
             --sequence-length 128 \
