@@ -2,7 +2,7 @@
 
 **Christy AI 1** is the first assistant experience from Christy AI Research. This repository contains the web chat application, backend integration layer, and an experimental CPU training pipeline.
 
-> **Important:** The chat application and provider adapters are not themselves a newly trained foundation model. The first independent model experiment, Christy AI 1 Nano, is a small byte-level Transformer. It is not comparable to ChatGPT and should be treated as a research prototype.
+> **Important:** The live Cloudflare Worker includes free account registration/sign-in backed by D1, plus browser-native voice input and read-aloud controls. The chat application and provider adapters are not themselves a newly trained foundation model. The first independent model experiment, Christy AI 1 Nano, is a small byte-level Transformer. It is not comparable to ChatGPT and should be treated as a research prototype.
 
 ## What is included
 
@@ -112,7 +112,7 @@ Set \`AI_PROVIDER=openai\`, put the service's API key in \`OPENAI_API_KEY\`, set
 
 ## Train Christy AI 1 Nano on GitHub Actions
 
-Open the [GitHub Actions page](https://github.com/christy395/christy-ai-1/actions), choose **Train Christy AI 1 Nano**, and press **Run workflow**. The workflow uses a standard CPU runner; it does not require a GPU. The extended workflow default streams up to 1,001,551 OpenHermes records (about 1.94 GB on the dataset card) and performs up to 80,000 additional CPU steps, within GitHub's six-hour per-job limit. The trainer keeps the byte corpus compact in RAM and samples random next-token batches from the streamed corpus. This is an extended training run, not a complete epoch over every byte: one full pass over the whole corpus would require far more CPU time. Model files and checkpoints are saved as downloadable workflow artifacts, and the checkpoint cache may allow later runs to resume.
+Open the [GitHub Actions page](https://github.com/christy395/christy-ai-1/actions), choose **Train Christy AI 1 Nano**, and press **Run workflow**. The workflow uses a standard CPU runner; it does not require a GPU. The extended workflow default streams up to 1,001,551 OpenHermes records (about 1.94 GB on the dataset card) and performs up to 100,000 additional CPU steps, within GitHub's six-hour per-job limit. The trainer keeps the byte corpus compact in RAM and samples random next-token batches from the streamed corpus. This is an extended training run, not a complete epoch over every byte: one full pass over the whole corpus would require far more CPU time. Model files and checkpoints are saved as downloadable workflow artifacts, and the checkpoint cache may allow later runs to resume.
 
 The training source is [teknium/OpenHermes-2.5](https://huggingface.co/datasets/teknium/OpenHermes-2.5). Its dataset card describes about 1,001,551 records in a 1.94 GB source file. The trainer streams only a bounded sample rather than downloading or committing the full dataset to this repository.
 
@@ -130,6 +130,14 @@ Do not put tokens in code, notebooks, commits, or chat messages. Without both se
 Christy AI 1 Nano is a tiny byte-level model with fewer than one million parameters. It is useful for learning and testing the end-to-end training process, but it will not become ChatGPT-like simply by running more CPU steps or adding a large dataset. A capable assistant generally requires a much larger pretrained model, substantial compute, carefully filtered data, evaluation, and safety tuning. The web chat backend now supports the Nano checkpoint through the `nano` provider. It requires trained weights and config to be supplied separately.
 
 For architecture, training options, and local usage, see [model_training/README.md](model_training/README.md).
+
+## Accounts and voice
+
+The deployed Cloudflare Worker uses a dedicated D1 database for account records and hashed session tokens. Passwords are stored as salted PBKDF2-SHA-256 hashes, not plaintext. Registration requires a unique email address and a password of at least 10 characters. Email verification is not enabled yet, so the email address is not confirmed. The account system is not a substitute for production security review.
+
+Voice input uses the browser's SpeechRecognition API when available, and read-aloud uses SpeechSynthesis. Support and available voices depend on the visitor's browser and device; the app does not call a paid voice API.
+
+The live Worker source and database schema are in `cloudflare/`. Its chat route proxies only to the configured independent Christy AI backend (`AI_BACKEND_URL`). That secret is not configured yet, so live model replies remain unavailable until the Nano inference service is hosted and connected. No third-party AI provider is used as a fallback.
 
 ## Enable web search
 
@@ -209,6 +217,9 @@ This is a functional starter, not a production-hardened multi-user service. Befo
 - [ ] Verify first completed training run and evaluate generations
 - [ ] Build a proper subword tokenizer and larger-model fine-tuning path
 - [x] Connect Nano inference to the chat backend (experimental; weights required)
-- [ ] User accounts and conversation history
+- [x] Free user registration and sign-in using Cloudflare D1
+- [x] Browser voice input and read-aloud controls
+- [ ] Connect the deployed Nano inference service to the Cloudflare Worker
+- [ ] User conversation history
 - [ ] Streaming responses
 - [ ] Production security, privacy, and usage controls
