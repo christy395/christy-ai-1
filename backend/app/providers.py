@@ -33,6 +33,14 @@ async def generate_reply(
     provider = settings.ai_provider.strip().lower()
     messages = build_messages(history, sources)
 
+    if provider == "nano":
+        import asyncio
+        from app.nano_inference import generate_nano
+        try:
+            return await asyncio.to_thread(generate_nano, history)
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail="Nano model unavailable. Check the backend model configuration and checkpoint.") from exc
+
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(90.0, connect=15.0)) as client:
             if provider == "openai":
@@ -57,7 +65,7 @@ async def generate_reply(
 
     raise HTTPException(
         status_code=500,
-        detail="AI_PROVIDER must be one of: openai, anthropic, or ollama.",
+        detail="AI_PROVIDER must be one of: openai, anthropic, ollama, or nano.",
     )
 
 
