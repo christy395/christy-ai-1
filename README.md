@@ -112,7 +112,7 @@ Set \`AI_PROVIDER=openai\`, put the service's API key in \`OPENAI_API_KEY\`, set
 
 ## Train Christy AI 1 Nano on GitHub Actions
 
-Open the [GitHub Actions page](https://github.com/christy395/christy-ai-1/actions), choose **Train Christy AI 1 Nano**, and press **Run workflow**. The workflow uses a standard CPU runner; it does not require a GPU. The current default run streams at most 3,000 examples / 500,000 bytes from the OpenHermes dataset and performs 600 additional training steps. It saves model files and checkpoints as downloadable workflow artifacts, and the checkpoint cache may allow a later run to resume.
+Open the [GitHub Actions page](https://github.com/christy395/christy-ai-1/actions), choose **Train Christy AI 1 Nano**, and press **Run workflow**. The workflow uses a standard CPU runner; it does not require a GPU. The extended workflow default streams up to 1,001,551 OpenHermes records (about 1.94 GB on the dataset card) and performs up to 80,000 additional CPU steps, within GitHub's six-hour per-job limit. The trainer keeps the byte corpus compact in RAM and samples random next-token batches from the streamed corpus. This is an extended training run, not a complete epoch over every byte: one full pass over the whole corpus would require far more CPU time. Model files and checkpoints are saved as downloadable workflow artifacts, and the checkpoint cache may allow later runs to resume.
 
 The training source is [teknium/OpenHermes-2.5](https://huggingface.co/datasets/teknium/OpenHermes-2.5). Its dataset card describes about 1,001,551 records in a 1.94 GB source file. The trainer streams only a bounded sample rather than downloading or committing the full dataset to this repository.
 
