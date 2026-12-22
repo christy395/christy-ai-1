@@ -31,3 +31,11 @@ jobs:
           PAYLOAD='{"messages":[{"role":"user","content":"Say hello in a few words."}],"use_web_search":false}'
           RESPONSE="$(curl -fsS --max-time 180 -X POST "$WORKER_URL/api/chat" -H 'content-type: application/json' --data "$PAYLOAD")"
           python -c 'import json,sys; d=json.loads(sys.argv[1]); reply=d.get("reply"); assert isinstance(reply,str) and reply.strip(), d; print("Public Nano chat passed; reply characters:", len(reply))' "$RESPONSE"
+      - name: Check exact greeting response
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORKER_URL="https://christy-ai-1.christygijo82.workers.dev"
+          PAYLOAD='{"messages":[{"role":"user","content":"hi"}],"use_web_search":false}'
+          RESPONSE="$(curl -fsS --max-time 60 -X POST "$WORKER_URL/api/chat" -H 'content-type: application/json' --data "$PAYLOAD")"
+          python -c 'import json,sys; d=json.loads(sys.argv[1]); expected="Hi! I\x27m Christy AI 1. How can I help you today?"; actual=d.get("reply","").strip(); assert actual == expected, f"Unexpected greeting reply: {actual!r}"; print("Greeting response passed:", actual)' "$RESPONSE"
