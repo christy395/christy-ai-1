@@ -86,7 +86,7 @@ jobs:
           chmod 700 ~/.ssh
           PORT="${VPS_PORT:-30040}"
           if [ -n "$VPS_SSH_PRIVATE_KEY" ]; then
-            printf '%s\\n' "$VPS_SSH_PRIVATE_KEY" | tr -d '\\r' > ~/.ssh/id_ed25519
+            printf '%s\n' "$VPS_SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
             chmod 600 ~/.ssh/id_ed25519
             echo "SSH_AUTH_MODE=key" >> "$GITHUB_ENV"
           elif [ -n "$VPS_PASSWORD" ]; then
@@ -180,7 +180,7 @@ jobs:
           fi
           URL=""
           for i in $(seq 1 30); do
-            URL="$("${SSH_CMD[@]}" "$VPS_USER@$VPS_HOST" "sudo docker logs christy-ai-1-tunnel 2>&1 | grep -Eo 'https://[a-z0-9-]+\\.trycloudflare\\.com' | head -n1" || true)"
+            URL="$("${SSH_CMD[@]}" "$VPS_USER@$VPS_HOST" "sudo docker logs christy-ai-1-tunnel 2>&1 | grep -Eo 'https://[a-z0-9-]+\.trycloudflare\.com' | head -n1" || true)"
             [ -n "$URL" ] && break
             sleep 2
           done
