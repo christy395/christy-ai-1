@@ -122,7 +122,9 @@ jobs:
         run: |
           set -euo pipefail
           PORT="${VPS_PORT:-30040}"
-          RESPONSE="$(ssh -p "$PORT" "$VPS_USER@$VPS_HOST" "curl -fsS --max-time 180 -X POST http://127.0.0.1:8000/api/chat -H 'content-type: application/json' --data-binary '{\\"messages\\":[{\\"role\\":\\"user\\",\\"content\\":\\"Say hello in a few words.\\"}],\\"use_web_search\\":false}'")"
+          PAYLOAD='{"messages":[{"role":"user","content":"Say hello in a few words."}],"use_web_search":false}'
+          PAYLOAD_B64="$(printf '%s' "$PAYLOAD" | base64 -w0)"
+          RESPONSE="$(ssh -p "$PORT" "$VPS_USER@$VPS_HOST" "printf '%s' '$PAYLOAD_B64' | base64 -d | curl -fsS --max-time 180 -X POST http://127.0.0.1:8000/api/chat -H 'content-type: application/json' --data-binary @-")"
           python -c 'import json,sys; data=json.loads(sys.argv[1]); reply=data.get("reply"); assert isinstance(reply,str) and reply.strip(), "Nano inference returned an empty reply"; print("Nano inference smoke test passed; reply characters:",len(reply))' "$RESPONSE"
 
       - name: Read temporary HTTPS tunnel address
