@@ -4,6 +4,10 @@
 
 > **Important:** The live Cloudflare Worker includes free account registration/sign-in backed by D1, plus browser-native voice input and read-aloud controls. The chat application and provider adapters are not themselves a newly trained foundation model. The first independent model experiment, Christy AI 1 Nano, is a small byte-level Transformer. It is not comparable to ChatGPT and should be treated as a research prototype.
 
+## Project status
+
+Christy AI 1 is an independent research preview. The web interface, account flow, and browser voice controls are available. The small Nano model and its inference service are experimental; the public chat is not considered live until a completed training artifact is deployed and a real response test passes. No commercial-scale performance or partnership is claimed.
+
 ## What is included
 
 - React + Vite chat interface.
@@ -14,6 +18,10 @@
 - Health endpoint at \`/api/health\`.
 - Experimental PyTorch CPU training code in \`model_training/\`.
 - GitHub Actions workflow to stream a bounded sample of OpenHermes 2.5 and train Christy AI 1 Nano on a public CPU runner.
+
+## Infrastructure collaboration
+
+A concise, partner-neutral overview of the project, current status, requested support, and proposed pilot milestones is available in [docs/collaboration-overview.md](docs/collaboration-overview.md). It is a discussion draft, not an announcement of an existing partnership or endorsement.
 
 ## Project layout
 
@@ -137,7 +145,7 @@ The deployed Cloudflare Worker uses a dedicated D1 database for account records 
 
 Voice input uses the browser's SpeechRecognition API when available, and read-aloud uses SpeechSynthesis. Support and available voices depend on the visitor's browser and device; the app does not call a paid voice API.
 
-The live Worker source and database schema are in `cloudflare/`. Its chat route proxies only to the configured independent Christy AI backend (`AI_BACKEND_URL`). That secret is not configured yet, so live model replies remain unavailable until the Nano inference service is hosted and connected. No third-party AI provider is used as a fallback.
+The live Worker source and database schema are in `cloudflare/`. Its chat route proxies only to the configured independent Christy AI backend (`AI_BACKEND_URL`). The Worker has an `AI_BACKEND_URL` setting, but the backend must first be deployed and the setting must point to the deployment's HTTPS tunnel URL. Until the Nano inference service passes its health and reply tests, live model replies remain unavailable. The deployed chat path is designed to use Christy AI's own Nano checkpoint, not a third-party assistant provider.
 
 ## Enable web search
 
@@ -164,7 +172,7 @@ For a private model repository, set `HF_TOKEN` as a backend secret with read acc
 
 ### Deploy the web app
 
-The live site is served by the Cloudflare Worker. Its chat route proxies to the Python Nano inference API only when the Worker variable `AI_BACKEND_URL` is configured. For the Enzonic VPS deployment path, see [deploy/vps/README.md](deploy/vps/README.md) and run the [Deploy to Enzonic VPS workflow](https://github.com/christy395/christy-ai-1/actions/workflows/deploy-enzonic-vps.yml).
+The live site is served by the Cloudflare Worker. Its chat route proxies to the Python Nano inference API only when the Worker variable `AI_BACKEND_URL` is configured. For the self-managed VPS deployment path, see [deploy/vps/README.md](deploy/vps/README.md) and run the [Deploy Christy AI 1 to VPS workflow](https://github.com/christy395/christy-ai-1/actions/workflows/deploy-vps.yml).
 
 A simple deployment for other environments is:
 
