@@ -57,8 +57,11 @@ async def health() -> dict[str, object]:
         "status": "ok",
         "assistant": "Christy AI 1",
         "provider": provider,
-        "model": settings.ollama_model if provider == "ollama" else (
-            settings.anthropic_model if provider == "anthropic" else settings.ai_model
+        "model": (
+            "Christy AI 1 Nano" if provider == "nano"
+            else settings.ollama_model if provider == "ollama"
+            else settings.anthropic_model if provider == "anthropic"
+            else settings.ai_model
         ),
         "provider_configured": configured,
         "web_search_configured": bool(settings.tavily_api_key),
