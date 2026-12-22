@@ -72,7 +72,7 @@ def format_conversation(row: dict[str, Any]) -> str:
     return "\n".join(chunks)
 
 
-def load_training_bytes(dataset_id: str, max_examples: int, max_bytes: int) -> bytes:
+def load_training_bytes(dataset_id: str, max_examples: int, max_bytes: int) -> bytearray:
     if max_examples < 1 or max_bytes < 1:
         raise ValueError("max-examples and max-bytes must both be positive")
 
@@ -109,7 +109,8 @@ def load_training_bytes(dataset_id: str, max_examples: int, max_bytes: int) -> b
             "The streamed sample is too small. Check the dataset connection "
             "and increase --max-examples or --max-bytes."
         )
-    return bytes(buffer)
+    # Keep the mutable byte buffer so torch can view it without building a huge Python int list.
+    return buffer
 
 
 def get_batch(
@@ -119,10 +120,10 @@ def get_batch(
     if max_start <= 0:
         raise ValueError("Not enough tokens for one training batch")
     starts = torch.randint(0, max_start, (batch_size,))
-    x = torch.stack([data[int(i) : int(i) + sequence_length] for i in starts])
+    x = torch.stack([data[int(i) : int(i) + sequence_length] for i in starts]).to(torch.long)
     y = torch.stack(
         [data[int(i) + 1 : int(i) + sequence_length + 1] for i in starts]
-    )
+    ).to(torch.long)
     return x, y
 
 
@@ -211,7 +212,9 @@ def main() -> None:
     print(f"Training device: {device}; CPU threads: {torch.get_num_threads()}")
 
     raw = load_training_bytes(args.dataset, args.max_examples, args.max_bytes)
-    tokens = torch.tensor(list(raw), dtype=torch.long)
+    # uint8 keeps the complete streamed corpus compact in RAM; batches are cast to
+    # int64 in get_batch() immediately before they enter the embedding layer.
+    tokens = torch.frombuffer(raw, dtype=torch.uint8)
     split_at = int(len(tokens) * 0.95)
     train_data = tokens[:split_at]
     val_data = tokens[split_at:]
