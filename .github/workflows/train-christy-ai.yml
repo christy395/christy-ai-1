@@ -6,7 +6,7 @@ on:
       max_steps:
         description: Additional CPU training steps
         required: false
-        default: "80000"
+        default: "100000"
         type: string
       max_examples:
         description: Maximum OpenHermes records to stream
@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     env:
-      MAX_STEPS: ${{ inputs.max_steps || '80000' }}
+      MAX_STEPS: ${{ inputs.max_steps || '100000' }}
       MAX_EXAMPLES: ${{ inputs.max_examples || '1001551' }}
       HF_TOKEN: ${{ secrets.HF_TOKEN }}
       HF_MODEL_REPO: ${{ vars.HF_MODEL_REPO }}
