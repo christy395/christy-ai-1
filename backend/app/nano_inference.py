@@ -124,10 +124,10 @@ def _looks_readable(text, question):
     if letters_and_digits / len(visible) < 0.45:
         return False
 
-    if re.search(r"(.)\\1{5,}", text):
+    if re.search(r"(.)\1{5,}", text):
         return False
 
-    words = re.findall(r"[^\\W_]+", text, flags=re.UNICODE)
+    words = re.findall(r"[^\W_]+", text, flags=re.UNICODE)
     if len(words) < 2 and text.casefold() not in {
         "hi", "hello", "yes", "no", "okay", "thanks"
     }:
@@ -138,13 +138,13 @@ def _looks_readable(text, question):
             return False
 
     looks_like_sql = re.match(
-        r"^\\s*(?:select\\b.*\\bfrom\\b|insert\\s+into\\b|"
-        r"update\\s+\\w+\\s+set\\b|delete\\s+from\\b|create\\s+table\\b)",
+        r"^\s*(?:select\b.*\bfrom\b|insert\s+into\b|"
+        r"update\s+\w+\s+set\b|delete\s+from\b|create\s+table\b)",
         text,
         flags=re.IGNORECASE | re.DOTALL,
     )
     asks_for_code = re.search(
-        r"\\b(sql|database|query|code|program|script|python|javascript)\\b",
+        r"\b(sql|database|query|code|program|script|python|javascript)\b",
         question,
         flags=re.IGNORECASE,
     )
