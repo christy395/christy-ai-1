@@ -76,6 +76,11 @@ class ChristyNanoTests(unittest.TestCase):
         self.assertFalse(_looks_readable("SELECT id FROM users;", "Hi"))
         self.assertTrue(_looks_readable("SELECT id FROM users;", "Write an SQL query"))
 
+    def test_rejects_unrequested_python_assignments(self):
+        broken_reply = "database = 125\\ndatabase = (10 - 12 - 10 / 16\\ndatabase = 140"
+        self.assertFalse(_looks_readable(broken_reply, "Hi"))
+        self.assertTrue(_looks_readable("database = 140", "Write Python code"))
+
     def test_unreadable_output_uses_transparent_fallback(self):
         self.assertFalse(_looks_readable("%%%%%%%\x00", "Hello"))
         self.assertIn("experimental model", FALLBACK_REPLY)
