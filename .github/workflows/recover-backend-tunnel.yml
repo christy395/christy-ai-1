@@ -1,0 +1,96 @@
+name: Recover Christy AI backend tunnel
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recover:
+    name: Rotate and verify model tunnel
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Prepare SSH authentication
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER || 'ubuntu' }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
+          VPS_PASSWORD: ${{ secrets.VPS_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$VPS_HOST" ]; then
+            echo "::error::Missing VPS_HOST repository secret."
+            exit 1
+          fi
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          PORT="${VPS_PORT:-30040}"
+          if [ -n "$VPS_SSH_PRIVATE_KEY" ]; then
+            printf '%s\\n' "$VPS_SSH_PRIVATE_KEY" | tr -d '\\r' > ~/.ssh/id_ed25519
+            chmod 600 ~/.ssh/id_ed25519
+            echo "SSH_AUTH_MODE=key" >> "$GITHUB_ENV"
+          elif [ -n "$VPS_PASSWORD" ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y sshpass
+            echo "SSH_AUTH_MODE=password" >> "$GITHUB_ENV"
+          else
+            echo "::error::Missing VPS SSH authentication secret."
+            exit 1
+          fi
+          ssh-keyscan -p "$PORT" "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Rotate tunnel and verify model API
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER || 'ubuntu' }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
+          VPS_PASSWORD: ${{ secrets.VPS_PASSWORD }}
+          SSH_AUTH_MODE: ${{ env.SSH_AUTH_MODE }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          PORT="${VPS_PORT:-30040}"
+          if [ "$SSH_AUTH_MODE" = "key" ]; then
+            SSH_CMD=(ssh -i ~/.ssh/id_ed25519 -p "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes)
+          else
+            export SSHPASS="$VPS_PASSWORD"
+            SSH_CMD=(sshpass -e ssh -p "$PORT" -o PreferredAuthentications=password -o PubkeyAuthentication=no -o StrictHostKeyChecking=yes)
+          fi
+          "${SSH_CMD[@]}" "$VPS_USER@$VPS_HOST" 'sudo docker restart christy-ai-1-tunnel >/dev/null'
+          URL=""
+          for i in $(seq 1 30); do
+            URL="$("${SSH_CMD[@]}" "$VPS_USER@$VPS_HOST" "sudo docker logs --since 90s christy-ai-1-tunnel 2>&1 | grep -Eo 'https://[a-z0-9-]+\\.trycloudflare\\.com' | tail -n1" || true)"
+            [ -n "$URL" ] && break
+            sleep 2
+          done
+          if [ -z "$URL" ]; then
+            echo "::error::Could not obtain the refreshed temporary tunnel URL."
+            exit 1
+          fi
+          curl -fsS --max-time 25 "$URL/api/health" -o /tmp/christy-health.json
+          python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d.get("status") == "ok", d; print("Public model API health check passed.")' /tmp/christy-health.json
+          cat > /tmp/backend-public.pem <<'PUBLIC_KEY'
+-----BEGIN PUBLIC KEY-----
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqMuZg2yjUxSBjyW5ogF5
+JhSDuxOCKFngqauoLUH1igbwj6St6rIRWyDLhKPFdNarUl4PGiiUaUtgQ+mEcujW
+UJ+DCe4ANH9lmQfQCP3fhdmzm0eTuZubcGrwU44DsTfeBAFD8FKyzPdepQQMxMkR
+t2+oVit/zdKdPBwAUvCRxTJYAwmozkKcvN2Qd7UxDUF3UwzMFZ1qrwjNM1L2IasZ
+YdK9dXjdYaPbdhH3CRbkdPWw2BmSqkEYVnbCrJEFBQiXuR8kd3OBOJxmkXYq/jjD
+Wesm7h4TpGG20SX6anq0PGz7HZHkF6fXSnIWAMhdU0BjjoO2I8Vtkx4oDIAuqtJu
+KQIDAQAB
+-----END PUBLIC KEY-----
+PUBLIC_KEY
+          printf '%s' "$URL" > /tmp/backend-url.txt
+          openssl pkeyutl -encrypt -pubin -inkey /tmp/backend-public.pem -in /tmp/backend-url.txt -out /tmp/backend-url.enc -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256
+          ENCRYPTED_URL="$(base64 -w0 /tmp/backend-url.enc)"
+          echo "ENCRYPTED_BACKEND_URL=$ENCRYPTED_URL"
+          echo "### Christy AI backend tunnel rotated" >> "$GITHUB_STEP_SUMMARY"
+          echo "The VPS model API passed its public HTTPS health check. The endpoint was encrypted for secure handoff." >> "$GITHUB_STEP_SUMMARY"
