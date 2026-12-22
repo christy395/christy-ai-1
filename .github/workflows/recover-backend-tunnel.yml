@@ -1,8 +1,6 @@
 name: Recover Christy AI backend tunnel
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
