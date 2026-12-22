@@ -137,6 +137,19 @@ def _looks_readable(text, question):
         if unique_ratio < 0.35:
             return False
 
+    code_request = re.search(
+        r"\\b(code|coding|program|script|python|javascript|sql|database|"
+        r"function|class|debug|implement)\\b",
+        question,
+        flags=re.IGNORECASE,
+    )
+    code_like = (
+        bool(re.search(r"(?m)^\\s*[A-Za-z_]\\w*\\s*=\\s*.+$", text))
+        or bool(re.search(r"(?m)^\\s*(?:def|class|import|from|return)\\b", text))
+    )
+    if code_like and not code_request:
+        return False
+
     looks_like_sql = re.match(
         r"^\s*(?:select\b.*\bfrom\b|insert\s+into\b|"
         r"update\s+\w+\s+set\b|delete\s+from\b|create\s+table\b)",
