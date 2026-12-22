@@ -13,6 +13,9 @@ on:
         required: true
         default: "christy-ai-1-nano-4"
         type: string
+  workflow_run:
+    workflows: ["Train Christy AI 1 Nano"]
+    types: [completed]
 
 permissions:
   actions: read
@@ -20,6 +23,7 @@ permissions:
 
 jobs:
   deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     name: Deploy trained Nano model
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -48,8 +52,8 @@ jobs:
       - name: Download trained model artifact
         uses: actions/download-artifact@v4
         with:
-          name: ${{ inputs.training_artifact_name }}
-          run-id: ${{ inputs.training_run_id }}
+          name: ${{ github.event_name == 'workflow_run' && format('christy-ai-1-nano-{0}', github.event.workflow_run.run_number) || inputs.training_artifact_name }}
+          run-id: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || inputs.training_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: model_artifact
 
