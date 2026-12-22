@@ -97,7 +97,7 @@ export default function App() {
         <div className="sidebar-bottom">
           <div className="sidebar-note">
             <span className="status-dot" />
-            <span>{health?.status === "ok" ? "API connected" : health?.status === "offline" ? "API offline" : "Checking API…"}</span>
+            <span>{health?.status === "ok" ? (health.provider_configured ? "Model configured" : "Model not configured") : health?.status === "offline" ? "API offline" : "Checking API…"}</span>
           </div>
           <p>Christy AI 1 · Preview</p>
         </div>
@@ -107,7 +107,7 @@ export default function App() {
         <header className="topbar">
           <div className="model-name">
             <span className="model-orb">✦</span>
-            <div><strong>Christy AI 1</strong><small>AI assistant</small></div>
+            <div><strong>Christy AI 1</strong><small>{health?.provider === "nano" ? "Nano experimental" : "AI assistant"}</small></div>
           </div>
           <div className="top-actions">
             <span className={health?.status === "ok" ? "connection connected" : "connection"}>{health?.status === "ok" ? "Connected" : "Offline"}</span>
@@ -182,10 +182,10 @@ export default function App() {
             />
             <div className="composer-footer">
               <label className="search-toggle">
-                <input type="checkbox" checked={useWebSearch} onChange={(event) => setUseWebSearch(event.target.checked)} />
+                <input type="checkbox" checked={useWebSearch && health?.provider !== "nano"} disabled={health?.provider === "nano" || !health?.web_search_configured} onChange={(event) => setUseWebSearch(event.target.checked)} />
                 <span className="toggle-track" />
                 <span>Web search</span>
-                {!health?.web_search_configured && <small>not configured</small>}
+                {health?.provider === "nano" ? <small>unavailable for Nano</small> : !health?.web_search_configured && <small>not configured</small>}
               </label>
               <button className="send-button" type="submit" disabled={!input.trim() || loading} aria-label="Send message">↑</button>
             </div>
