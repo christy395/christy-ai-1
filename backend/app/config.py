@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     )
 
     app_name: str = "Christy AI Research API"
-    ai_provider: str = "openai"
+    ai_provider: str = "nano"
     ai_model: str = "gpt-4.1-mini"
 
     openai_api_key: str = ""
