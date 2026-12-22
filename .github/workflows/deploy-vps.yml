@@ -214,6 +214,7 @@ jobs:
             exit 1
           fi
           echo "backend_url=$URL" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Christy AI backend URL::$URL"
           {
             echo "### Christy AI 1 backend deployed"
             echo ""
