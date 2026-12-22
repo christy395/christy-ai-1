@@ -30,14 +30,15 @@ jobs:
           VPS_USER: ${{ secrets.VPS_USER || 'ubuntu' }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
           VPS_SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
+          VPS_PASSWORD: ${{ secrets.VPS_PASSWORD }}
         run: |
-          missing=()
-          for name in VPS_HOST VPS_SSH_PRIVATE_KEY; do
-            if [ -z "${!name}" ]; then missing+=("$name"); fi
-          done
-          if [ "${#missing[@]}" -gt 0 ]; then
-            echo "::error::Add these repository Actions secrets before deploying: ${missing[*]}"
-            echo "VPS_USER defaults to ubuntu; VPS_PORT is optional and defaults to 30040."
+          set -euo pipefail
+          if [ -z "$VPS_HOST" ]; then
+            echo "::error::Add repository Actions secret VPS_HOST."
+            exit 1
+          fi
+          if [ -z "$VPS_SSH_PRIVATE_KEY" ] && [ -z "$VPS_PASSWORD" ]; then
+            echo "::error::Add either VPS_SSH_PRIVATE_KEY (recommended) or VPS_PASSWORD as a repository Actions secret."
             exit 1
           fi
 
@@ -73,28 +74,53 @@ jobs:
           tar -czf christy-ai-deploy.tar.gz -C bundle .
           ls -lh christy-ai-deploy.tar.gz bundle/model/
 
-      - name: Configure SSH
+      - name: Configure SSH authentication
         env:
-          VPS_SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
+          VPS_PASSWORD: ${{ secrets.VPS_PASSWORD }}
         run: |
           set -euo pipefail
           mkdir -p ~/.ssh
-          printf '%s\n' "$VPS_SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -p "${VPS_PORT:-30040}" "$VPS_HOST" >> ~/.ssh/known_hosts
+          chmod 700 ~/.ssh
+          PORT="${VPS_PORT:-30040}"
+          if [ -n "$VPS_SSH_PRIVATE_KEY" ]; then
+            printf '%s\\n' "$VPS_SSH_PRIVATE_KEY" | tr -d '\\r' > ~/.ssh/id_ed25519
+            chmod 600 ~/.ssh/id_ed25519
+            echo "SSH_AUTH_MODE=key" >> "$GITHUB_ENV"
+          elif [ -n "$VPS_PASSWORD" ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y sshpass
+            echo "SSH_AUTH_MODE=password" >> "$GITHUB_ENV"
+          else
+            echo "::error::No SSH authentication secret was supplied."
+            exit 1
+          fi
+          ssh-keyscan -p "$PORT" "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          chmod 600 ~/.ssh/known_hosts
 
       - name: Copy bundle and start model API
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER || 'ubuntu' }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_PRIVATE_KEY }}
+          VPS_PASSWORD: ${{ secrets.VPS_PASSWORD }}
+          SSH_AUTH_MODE: ${{ env.SSH_AUTH_MODE }}
         run: |
           set -euo pipefail
           PORT="${VPS_PORT:-30040}"
-          scp -P "$PORT" christy-ai-deploy.tar.gz "$VPS_USER@$VPS_HOST:/tmp/christy-ai-deploy.tar.gz"
-          ssh -p "$PORT" "$VPS_USER@$VPS_HOST" 'set -e
+          if [ "$SSH_AUTH_MODE" = "key" ]; then
+            SSH_CMD=(ssh -i ~/.ssh/id_ed25519 -p "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes)
+            SCP_CMD=(scp -i ~/.ssh/id_ed25519 -P "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes)
+          else
+            export SSHPASS="$VPS_PASSWORD"
+            SSH_CMD=(sshpass -e ssh -p "$PORT" -o PreferredAuthentications=password -o PubkeyAuthentication=no -o StrictHostKeyChecking=yes)
+            SCP_CMD=(sshpass -e scp -P "$PORT" -o PreferredAuthentications=password -o PubkeyAuthentication=no -o StrictHostKeyChecking=yes)
+          fi
+          "${SCP_CMD[@]}" christy-ai-deploy.tar.gz "$VPS_USER@$VPS_HOST:/tmp/christy-ai-deploy.tar.gz"
+          "${SSH_CMD[@]}" "$VPS_USER@$VPS_HOST" 'set -e
             if ! command -v docker >/dev/null 2>&1; then
               curl -fsSL https://get.docker.com | sudo sh
             fi
@@ -119,12 +145,20 @@ jobs:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER || 'ubuntu' }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_PASSWORD: ${{ secrets.VPS_PASSWORD }}
+          SSH_AUTH_MODE: ${{ env.SSH_AUTH_MODE }}
         run: |
           set -euo pipefail
           PORT="${VPS_PORT:-30040}"
+          if [ "$SSH_AUTH_MODE" = "key" ]; then
+            SSH_CMD=(ssh -i ~/.ssh/id_ed25519 -p "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes)
+          else
+            export SSHPASS="$VPS_PASSWORD"
+            SSH_CMD=(sshpass -e ssh -p "$PORT" -o PreferredAuthentications=password -o PubkeyAuthentication=no -o StrictHostKeyChecking=yes)
+          fi
           PAYLOAD='{"messages":[{"role":"user","content":"Say hello in a few words."}],"use_web_search":false}'
           PAYLOAD_B64="$(printf '%s' "$PAYLOAD" | base64 -w0)"
-          RESPONSE="$(ssh -p "$PORT" "$VPS_USER@$VPS_HOST" "printf '%s' '$PAYLOAD_B64' | base64 -d | curl -fsS --max-time 180 -X POST http://127.0.0.1:8000/api/chat -H 'content-type: application/json' --data-binary @-")"
+          RESPONSE="$("${SSH_CMD[@]}" "$VPS_USER@$VPS_HOST" "printf '%s' '$PAYLOAD_B64' | base64 -d | curl -fsS --max-time 180 -X POST http://127.0.0.1:8000/api/chat -H 'content-type: application/json' --data-binary @-")"
           python -c 'import json,sys; data=json.loads(sys.argv[1]); reply=data.get("reply"); assert isinstance(reply,str) and reply.strip(), "Nano inference returned an empty reply"; print("Nano inference smoke test passed; reply characters:",len(reply))' "$RESPONSE"
 
       - name: Read temporary HTTPS tunnel address
@@ -133,11 +167,20 @@ jobs:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER || 'ubuntu' }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_PASSWORD: ${{ secrets.VPS_PASSWORD }}
+          SSH_AUTH_MODE: ${{ env.SSH_AUTH_MODE }}
         run: |
           set -euo pipefail
+          PORT="${VPS_PORT:-30040}"
+          if [ "$SSH_AUTH_MODE" = "key" ]; then
+            SSH_CMD=(ssh -i ~/.ssh/id_ed25519 -p "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes)
+          else
+            export SSHPASS="$VPS_PASSWORD"
+            SSH_CMD=(sshpass -e ssh -p "$PORT" -o PreferredAuthentications=password -o PubkeyAuthentication=no -o StrictHostKeyChecking=yes)
+          fi
           URL=""
           for i in $(seq 1 30); do
-            URL="$(ssh -p "${VPS_PORT:-30040}" "$VPS_USER@$VPS_HOST" "sudo docker logs christy-ai-1-tunnel 2>&1 | grep -Eo 'https://[a-z0-9-]+\.trycloudflare\.com' | head -n1" || true)"
+            URL="$("${SSH_CMD[@]}" "$VPS_USER@$VPS_HOST" "sudo docker logs christy-ai-1-tunnel 2>&1 | grep -Eo 'https://[a-z0-9-]+\\.trycloudflare\\.com' | head -n1" || true)"
             [ -n "$URL" ] && break
             sleep 2
           done
@@ -151,5 +194,5 @@ jobs:
             echo ""
             echo "Temporary HTTPS backend: $URL"
             echo ""
-            echo "Share this URL with the maintainer so the Cloudflare Worker can be connected."
+            echo "Set this as AI_BACKEND_URL in the Cloudflare Worker."
           } >> "$GITHUB_STEP_SUMMARY"
