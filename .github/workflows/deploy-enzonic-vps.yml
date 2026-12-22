@@ -88,7 +88,7 @@ jobs:
       - name: Copy bundle and start model API
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_USER: ${{ secrets.VPS_USER || 'ubuntu' }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
         run: |
           set -euo pipefail
@@ -118,13 +118,13 @@ jobs:
         id: tunnel
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_USER: ${{ secrets.VPS_USER || 'ubuntu' }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
         run: |
           set -euo pipefail
           URL=""
           for i in $(seq 1 30); do
-            URL="$(ssh -p "${VPS_PORT:-30040}" "$VPS_USER@$VPS_HOST" "sudo docker logs christy-ai-1-tunnel 2>&1 | grep -Eo 'https://[a-z0-9-]+\\.trycloudflare\\.com' | head -n1" || true)"
+            URL="$(ssh -p "${VPS_PORT:-30040}" "$VPS_USER@$VPS_HOST" "sudo docker logs christy-ai-1-tunnel 2>&1 | grep -Eo 'https://[a-z0-9-]+\.trycloudflare\.com' | head -n1" || true)"
             [ -n "$URL" ] && break
             sleep 2
           done
