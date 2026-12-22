@@ -1,0 +1,33 @@
+name: Verify Christy AI Worker connection
+
+on:
+  push:
+    paths:
+      - ".github/worker-verify.trigger"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify public Worker and Nano inference
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check public Worker health
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORKER_URL="https://christy-ai-1.christygijo82.workers.dev"
+          HEALTH="$(curl -fsS --max-time 20 "$WORKER_URL/api/health")"
+          python -c 'import json,sys; d=json.loads(sys.argv[1]); assert d.get("chat_backend") == "nano_api", d; print("Worker health passed: Nano API is online.")' "$HEALTH"
+
+      - name: Check public Nano chat inference
+        shell: bash
+        run: |
+          set -euo pipefail
+          WORKER_URL="https://christy-ai-1.christygijo82.workers.dev"
+          PAYLOAD='{"messages":[{"role":"user","content":"Say hello in a few words."}],"use_web_search":false}'
+          RESPONSE="$(curl -fsS --max-time 180 -X POST "$WORKER_URL/api/chat" -H 'content-type: application/json' --data "$PAYLOAD")"
+          python -c 'import json,sys; d=json.loads(sys.argv[1]); reply=d.get("reply"); assert isinstance(reply,str) and reply.strip(), d; print("Public Nano chat passed; reply characters:", len(reply))' "$RESPONSE"
