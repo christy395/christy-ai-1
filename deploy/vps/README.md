@@ -1,4 +1,4 @@
-# Deploy Christy AI 1 Nano to the Enzonic VPS
+# Deploy Christy AI 1 Nano to a VPS
 
 This deploys the **project's own PyTorch Nano checkpoint**. It does not call OpenAI, Anthropic, Ollama, or another hosted AI model.
 
@@ -17,7 +17,7 @@ The workflow prefers `VPS_SSH_PRIVATE_KEY` when both authentication secrets are 
 ## Run deployment
 
 1. Wait for **Train Christy AI 1 Nano** to finish successfully and produce its artifact.
-2. Open **Actions → Deploy Christy AI 1 to Enzonic VPS → Run workflow**.
+2. Open **Actions → Deploy Christy AI 1 to VPS → Run workflow**.
 3. Keep the default training run ID and artifact name, unless deploying another completed run.
 
 The workflow copies the backend and checkpoint to `/opt/christy-ai-1`, builds the CPU-only PyTorch container, starts the model API plus a temporary HTTPS Cloudflare Quick Tunnel, and tests an actual Nano response. The temporary tunnel URL appears in the deployment job summary.
