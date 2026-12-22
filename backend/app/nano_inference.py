@@ -129,7 +129,7 @@ def _looks_readable(text, question):
 
     words = re.findall(r"[^\W_]+", text, flags=re.UNICODE)
     if len(words) < 2 and text.casefold() not in {
-        "hi", "hello", "yes", "no", "okay", "thanks"
+        "hi", "hello", "yes", "no", "ok", "okay", "thanks"
     }:
         return False
     if len(words) >= 7:
