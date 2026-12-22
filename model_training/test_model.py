@@ -13,6 +13,7 @@ from app.nano_inference import (  # noqa: E402
     _build_prompt,
     _clean_generated_text,
     _looks_readable,
+    _is_simple_greeting,
 )
 
 
@@ -71,6 +72,12 @@ class ChristyNanoTests(unittest.TestCase):
             _clean_generated_text("A readable answer<|USER|>extra"),
             "A readable answer",
         )
+
+    def test_simple_greetings_are_handled_directly(self):
+        for greeting in ("hi", "Hello!", "HEY", "good morning", "hi there"):
+            self.assertTrue(_is_simple_greeting(greeting))
+        self.assertFalse(_is_simple_greeting("Hi, explain databases"))
+        self.assertFalse(_is_simple_greeting("How do I write Python code?"))
 
     def test_rejects_sql_noise_for_unrelated_prompt(self):
         self.assertFalse(_looks_readable("SELECT id FROM users;", "Hi"))
