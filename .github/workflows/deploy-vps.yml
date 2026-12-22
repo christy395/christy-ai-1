@@ -223,6 +223,19 @@ jobs:
             echo "Set this as AI_BACKEND_URL in the Cloudflare Worker."
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Probe backend tunnel directly
+        env:
+          BACKEND_URL: ${{ steps.tunnel.outputs.backend_url }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Backend tunnel health response:"
+          CODE="$(curl -sS --max-time 20 -o /tmp/backend-health.json -w '%{http_code}' "$BACKEND_URL/api/health" || true)"
+          echo "HTTP status: $CODE"
+          cat /tmp/backend-health.json 2>/dev/null || true
+          echo
+
+
       - name: Verify public Worker health reaches Nano
         shell: bash
         run: |
