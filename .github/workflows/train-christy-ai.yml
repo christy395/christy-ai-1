@@ -1,0 +1,86 @@
+name: Train Christy AI 1 Nano
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_steps:
+        description: Additional CPU training steps
+        required: false
+        default: "600"
+        type: string
+      max_examples:
+        description: Maximum OpenHermes records to stream
+        required: false
+        default: "3000"
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - "model_training/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: christy-ai-nano-training
+  cancel-in-progress: false
+
+jobs:
+  train-cpu:
+    name: Train on CPU
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      MAX_STEPS: ${{ inputs.max_steps || '600' }}
+      MAX_EXAMPLES: ${{ inputs.max_examples || '3000' }}
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      HF_MODEL_REPO: ${{ vars.HF_MODEL_REPO }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: model_training/requirements.txt
+
+      - name: Restore previous model checkpoint
+        uses: actions/cache@v4
+        with:
+          path: model_training/checkpoints
+          key: christy-ai-nano-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            christy-ai-nano-
+
+      - name: Install CPU PyTorch and dataset libraries
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r model_training/requirements.txt
+
+      - name: Test model architecture
+        run: python -m unittest discover -s model_training -p 'test_*.py' -v
+
+      - name: Train Christy AI 1 Nano
+        run: |
+          python model_training/train.py \
+            --dataset teknium/OpenHermes-2.5 \
+            --max-examples "$MAX_EXAMPLES" \
+            --max-bytes 500000 \
+            --max-steps "$MAX_STEPS" \
+            --batch-size 8 \
+            --sequence-length 128 \
+            --eval-interval 50
+
+      - name: Save model and training logs as workflow artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: christy-ai-1-nano-${{ github.run_number }}
+          path: |
+            model_training/output/
+            model_training/checkpoints/
+          if-no-files-found: warn
+          retention-days: 30
