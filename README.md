@@ -1,8 +1,8 @@
 # Christy AI Research
 
-**Christy AI 1** is the first assistant experience from Christy AI Research. This repository contains the web chat application and backend integration layer.
+**Christy AI 1** is the first assistant experience from Christy AI Research. This repository contains the web chat application, backend integration layer, and an experimental CPU training pipeline.
 
-> **Important:** This is an application starter, not a newly trained foundation model. The default configuration connects the interface to an external model API. You can change providers through server-side environment variables. Christy AI 1 will only become an independently trained model after you build and train its model weights.
+> **Important:** The chat application and provider adapters are not themselves a newly trained foundation model. The first independent model experiment, Christy AI 1 Nano, is a small byte-level Transformer. It is not comparable to ChatGPT and should be treated as a research prototype.
 
 ## What is included
 
@@ -11,11 +11,13 @@
 - Optional web search through Tavily, with source links returned to the interface.
 - Server-side API-key handling. Provider keys are never sent to the browser.
 - Docker setup for running the frontend and backend together.
-- Health endpoint at `/api/health`.
+- Health endpoint at \`/api/health\`.
+- Experimental PyTorch CPU training code in \`model_training/\`.
+- GitHub Actions workflow to stream a bounded sample of OpenHermes 2.5 and train Christy AI 1 Nano on a public CPU runner.
 
 ## Project layout
 
-```text
+\`\`\`text
 backend/
   app/
     config.py
@@ -31,36 +33,45 @@ frontend/
     styles.css
   index.html
   package.json
+model_training/
+  model.py
+  train.py
+  test_model.py
+  requirements.txt
+  README.md
+.github/
+  workflows/
+    train-christy-ai.yml
 docker-compose.yml
 .env.example
-```
+\`\`\`
 
 ## Run locally
 
 You need Python 3.11+ and Node.js 20+.
 
-1. Copy `.env.example` to `.env`.
-2. Add a provider key to `.env` (or configure Ollama; details below).
+1. Copy \`.env.example\` to \`.env\`.
+2. Add a provider key to \`.env\` (or configure Ollama; details below).
 3. Start the backend:
 
-   ```bash
+   \`\`\`bash
    cd backend
    python -m venv .venv
    # Linux/macOS:
    source .venv/bin/activate
    # Windows PowerShell:
-   # .venv\Scripts\Activate.ps1
+   # .venv\\Scripts\\Activate.ps1
    pip install -r requirements.txt
    uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-   ```
+   \`\`\`
 
 4. In another terminal, start the frontend:
 
-   ```bash
+   \`\`\`bash
    cd frontend
    npm install
    npm run dev
-   ```
+   \`\`\`
 
 5. Open the Vite URL shown in the terminal (normally http://localhost:5173).
 
@@ -68,44 +79,65 @@ The backend API is at http://localhost:8000 and its interactive API docs are at 
 
 ## Configure a model provider
 
-Set these values in the backend environment. Do not put secrets in frontend variables such as `VITE_...`.
+Set these values in the backend environment. Do not put secrets in frontend variables such as \`VITE_...\`.
 
 ### OpenAI (default)
 
-```env
+\`\`\`env
 AI_PROVIDER=openai
 AI_MODEL=gpt-4.1-mini
 OPENAI_API_KEY=your_server_side_key
 OPENAI_BASE_URL=https://api.openai.com/v1
-```
+\`\`\`
 
 ### Anthropic
 
-```env
+\`\`\`env
 AI_PROVIDER=anthropic
 ANTHROPIC_API_KEY=your_server_side_key
 ANTHROPIC_MODEL=your-enabled-anthropic-model
-```
+\`\`\`
 
 ### Ollama
 
-```env
+\`\`\`env
 AI_PROVIDER=ollama
 OLLAMA_BASE_URL=http://localhost:11434
 OLLAMA_MODEL=llama3.2
-```
+\`\`\`
 
 ### Other OpenAI-compatible services
 
-Set `AI_PROVIDER=openai`, put the service's API key in `OPENAI_API_KEY`, set `OPENAI_BASE_URL` to its API root, and set `AI_MODEL` to a model supported by that service.
+Set \`AI_PROVIDER=openai\`, put the service's API key in \`OPENAI_API_KEY\`, set \`OPENAI_BASE_URL\` to its API root, and set \`AI_MODEL\` to a model supported by that service.
+
+## Train Christy AI 1 Nano on GitHub Actions
+
+Open the [GitHub Actions page](https://github.com/christy395/christy-ai-1/actions), choose **Train Christy AI 1 Nano**, and press **Run workflow**. The workflow uses a standard CPU runner; it does not require a GPU. The current default run streams at most 3,000 examples / 500,000 bytes from the OpenHermes dataset and performs 600 additional training steps. It saves model files and checkpoints as downloadable workflow artifacts, and the checkpoint cache may allow a later run to resume.
+
+The training source is [teknium/OpenHermes-2.5](https://huggingface.co/datasets/teknium/OpenHermes-2.5). Its dataset card describes about 1,001,551 records in a 1.94 GB source file. The trainer streams only a bounded sample rather than downloading or committing the full dataset to this repository.
+
+To also upload trained files to your Hugging Face model repository, configure both of these under GitHub repository Settings → Secrets and variables → Actions:
+
+- Add a repository **secret** named \`HF_TOKEN\` containing a Hugging Face write token.
+- Add a repository **variable** named \`HF_MODEL_REPO\` with your model repository ID, such as \`your-account/christy-ai-1\`.
+
+Do not put tokens in code, notebooks, commits, or chat messages. Without both settings, training still runs and the model is saved as a GitHub Actions artifact; Hugging Face upload is skipped.
+
+**Important dataset note:** OpenHermes is a compilation of multiple source datasets and synthetic conversations. Review its dataset card and the licenses/terms of the component sources before redistributing model weights or using them commercially. The dataset card does not clearly establish one license that covers every component.
+
+### Training limitations
+
+Christy AI 1 Nano is a tiny byte-level model with fewer than one million parameters. It is useful for learning and testing the end-to-end training process, but it will not become ChatGPT-like simply by running more CPU steps or adding a large dataset. A capable assistant generally requires a much larger pretrained model, substantial compute, carefully filtered data, evaluation, and safety tuning. The existing web chat backend is not yet connected to this Nano checkpoint.
+
+For architecture, training options, and local usage, see [model_training/README.md](model_training/README.md).
 
 ## Enable web search
 
 To enable optional search, set:
 
-```env
+\`\`\`env
 TAVILY_API_KEY=your_tavily_key
-```
+\`\`\`
 
 The user can then switch on **Web search** in the chat interface. Search is optional; chat still works without it.
 
@@ -113,41 +145,41 @@ The user can then switch on **Web search** in the chat interface. Search is opti
 
 A simple deployment is:
 
-- Deploy `backend/` as a Python web service. Use the start command `uvicorn app.main:app --host 0.0.0.0 --port $PORT` and set the root directory to `backend`.
-- Deploy `frontend/` as a static/Vite site. Set `VITE_API_URL` to the public backend origin, without a trailing slash.
-- Set the backend `CORS_ORIGINS` to the exact frontend origin (for example, `https://your-site.example`).
+- Deploy \`backend/\` as a Python web service. Use the start command \`uvicorn app.main:app --host 0.0.0.0 --port $PORT\` and set the root directory to \`backend\`.
+- Deploy \`frontend/\` as a static/Vite site. Set \`VITE_API_URL\` to the public backend origin, without a trailing slash.
+- Set the backend \`CORS_ORIGINS\` to the exact frontend origin (for example, \`https://your-site.example\`).
 - Add provider and search API keys to the backend service's secret/environment settings only.
 
-For Docker, copy `.env.example` to `.env`, set the secrets, and run `docker compose up --build`.
+For Docker, copy \`.env.example\` to \`.env\`, set the secrets, and run \`docker compose up --build\`.
 
 ## API
 
-### `GET /api/health`
+### \`GET /api/health\`
 
 Returns service status and which provider is configured. It never returns secret values.
 
-### `POST /api/chat`
+### \`POST /api/chat\`
 
 Example request:
 
-```json
+\`\`\`json
 {
   "messages": [
     { "role": "user", "content": "Explain how solar panels work." }
   ],
   "use_web_search": false
 }
-```
+\`\`\`
 
 Example response:
 
-```json
+\`\`\`json
 {
   "reply": "Solar panels convert light into electrical energy...",
   "sources": [],
   "assistant": "Christy AI 1"
 }
-```
+\`\`\`
 
 ## Before a public launch
 
@@ -158,8 +190,12 @@ This is a functional starter, not a production-hardened multi-user service. Befo
 - [x] First web chat interface
 - [x] Backend model-provider adapter
 - [x] Optional web search and source links
+- [x] Experimental Nano Transformer architecture
+- [x] Streamed OpenHermes CPU training pipeline
+- [x] GitHub Actions training workflow and checkpoint artifacts
+- [ ] Verify first completed training run and evaluate generations
+- [ ] Build a proper subword tokenizer and larger-model fine-tuning path
+- [ ] Connect a validated model to the chat backend
 - [ ] User accounts and conversation history
 - [ ] Streaming responses
-- [ ] Evaluation dataset and model-quality tests
-- [ ] Training pipeline and independently trained Christy AI model weights
 - [ ] Production security, privacy, and usage controls
