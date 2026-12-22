@@ -6,12 +6,12 @@ on:
       training_run_id:
         description: GitHub Actions run ID that contains the completed Nano training artifact
         required: true
-        default: "51002155335"
+        default: "50965342652"
         type: string
       training_artifact_name:
         description: Training artifact name
         required: true
-        default: "christy-ai-1-nano-4"
+        default: "christy-ai-1-nano-2"
         type: string
   workflow_run:
     workflows: ["Train Christy AI 1 Nano"]
