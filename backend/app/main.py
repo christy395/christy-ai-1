@@ -48,6 +48,7 @@ async def root() -> dict[str, str]:
 async def health() -> dict[str, object]:
     provider = settings.ai_provider.strip().lower()
     configured = {
+        "nano": bool(__import__("os").environ.get("NANO_HF_REPO") or __import__("os").environ.get("NANO_MODEL_DIR")),
         "openai": bool(settings.openai_api_key),
         "anthropic": bool(settings.anthropic_api_key and settings.anthropic_model),
         "ollama": True,
@@ -72,7 +73,7 @@ async def chat(request: ChatRequest) -> ChatResponse:
     history = [message.model_dump() for message in request.messages]
     sources: list[dict[str, str]] = []
 
-    if request.use_web_search and settings.tavily_api_key:
+    if request.use_web_search and settings.tavily_api_key and settings.ai_provider.strip().lower() != "nano":
         latest_question = request.messages[-1].content
         sources = await search_web(latest_question)
 
