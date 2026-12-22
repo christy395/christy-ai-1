@@ -85,38 +85,13 @@ You need Python 3.11+ and Node.js 20+.
 
 The backend API is at http://localhost:8000 and its interactive API docs are at http://localhost:8000/docs.
 
-## Configure a model provider
+## The independent Nano model
 
-Set these values in the backend environment. Do not put secrets in frontend variables such as \`VITE_...\`.
+The deployed chat path is designed to run **Christy AI 1 Nano**, the project's own experimental byte-level Transformer. It uses a local checkpoint loaded by the Python inference service; the live website does not silently switch to an outside assistant model.
 
-### OpenAI (default)
+The deployment requires `model.pt` and `config.json` from the same completed training run. These files are not committed to Git. See the deployment section below for how the checkpoint is supplied to the backend.
 
-\`\`\`env
-AI_PROVIDER=openai
-AI_MODEL=gpt-4.1-mini
-OPENAI_API_KEY=your_server_side_key
-OPENAI_BASE_URL=https://api.openai.com/v1
-\`\`\`
-
-### Anthropic
-
-\`\`\`env
-AI_PROVIDER=anthropic
-ANTHROPIC_API_KEY=your_server_side_key
-ANTHROPIC_MODEL=your-enabled-anthropic-model
-\`\`\`
-
-### Ollama
-
-\`\`\`env
-AI_PROVIDER=ollama
-OLLAMA_BASE_URL=http://localhost:11434
-OLLAMA_MODEL=llama3.2
-\`\`\`
-
-### Other OpenAI-compatible services
-
-Set \`AI_PROVIDER=openai\`, put the service's API key in \`OPENAI_API_KEY\`, set \`OPENAI_BASE_URL\` to its API root, and set \`AI_MODEL\` to a model supported by that service.
+The backend repository also contains optional provider adapters for local development experiments. They are not part of the intended public deployment path, which selects `AI_PROVIDER=nano`.
 
 ## Train Christy AI 1 Nano on GitHub Actions
 
