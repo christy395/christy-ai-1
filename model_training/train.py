@@ -280,6 +280,8 @@ def main() -> None:
             )
 
     final_step = start_step + args.max_steps
+    # Persist the final step even when it is not an evaluation boundary.
+    save_checkpoint(args.checkpoint, model, optimizer, final_step, config, latest_metrics)
     args.output_dir.mkdir(parents=True, exist_ok=True)
     torch.save(model.state_dict(), args.output_dir / "model.pt")
     (args.output_dir / "config.json").write_text(
