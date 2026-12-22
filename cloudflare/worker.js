@@ -7,7 +7,7 @@ const page = `<!doctype html>
 <style>
 :root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#090d18;color:#edf2ff}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 55% -20%,#24345d 0,transparent 48%),#090d18}.shell{min-height:100vh;display:grid;grid-template-columns:250px 1fr}.side{border-right:1px solid #ffffff12;padding:24px 18px;display:flex;flex-direction:column;background:#080d19a8}.brand{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none;font-size:16px;font-weight:750}.mark{height:38px;width:38px;border-radius:13px;background:linear-gradient(135deg,#8b7cff,#35c8dc);display:grid;place-items:center;color:#07101e;font-size:22px;font-weight:900}.brand small{display:block;color:#8290ad;font-size:9px;letter-spacing:2px;margin-top:3px}.new{margin-top:32px;padding:12px 14px;border:1px solid #ffffff20;border-radius:12px;background:#ffffff09;color:#e8edff;text-align:left;font-weight:650;cursor:pointer}.sidefoot{margin-top:auto;color:#8491ab;font-size:12px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e4ad57;margin-right:8px}.main{display:flex;flex-direction:column;min-width:0;min-height:100vh}.top{height:72px;border-bottom:1px solid #ffffff12;display:flex;align-items:center;justify-content:space-between;padding:0 32px}.model{display:flex;align-items:center;gap:12px}.orb{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#8a7aff24;color:#b6aaff;font-size:20px}.model small{display:block;color:#8290ad;font-size:11px;margin-top:3px}.pill{font-size:11px;color:#e9bd75;border:1px solid #8c673b66;padding:6px 10px;border-radius:20px}.content{width:min(820px,calc(100% - 40px));margin:0 auto;flex:1;display:flex;flex-direction:column;justify-content:center;padding:38px 0 22px}.welcome{text-align:center;margin:auto 0}.symbol{width:58px;height:58px;border-radius:20px;background:linear-gradient(135deg,#8b7cff33,#35c8dc22);border:1px solid #a99cff35;color:#b9b0ff;font-size:30px;display:grid;place-items:center;margin:0 auto 25px}.eyebrow{color:#a69aff;font-size:10px;letter-spacing:3px;font-weight:800}.welcome h1{font-size:clamp(34px,6vw,54px);line-height:1.08;letter-spacing:-2px;margin:18px 0}.welcome h1 span{color:#a89cff}.copy{color:#9ba8c3;line-height:1.7}.prompts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:38px}.prompt{background:#111a2b;border:1px solid #ffffff14;color:#dce4fa;border-radius:14px;padding:16px;text-align:left;min-height:90px;cursor:pointer;transition:.2s}.prompt:hover{border-color:#9a8aff88;transform:translateY(-2px)}.messages{display:flex;flex-direction:column;gap:22px;padding:20px 0}.message{display:flex;gap:13px;align-items:flex-start}.avatar{width:32px;height:32px;border-radius:11px;background:#8d7cff26;color:#c1b9ff;display:grid;place-items:center;flex:none}.user .avatar{background:#35c8dc20;color:#7ce1ec}.author{font-size:12px;font-weight:750;margin:2px 0 7px}.bubble{color:#dce4f7;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}.composer-wrap{padding:12px 0 20px}.composer{background:#111a2b;border:1px solid #ffffff22;border-radius:18px;padding:12px;box-shadow:0 16px 60px #0005}.composer textarea{width:100%;resize:vertical;min-height:54px;max-height:180px;background:transparent;border:0;outline:0;color:#fff;font:inherit;padding:7px}.composer textarea::placeholder{color:#7e8ba8}.foot{display:flex;justify-content:space-between;align-items:center;color:#7f8ca7;font-size:11px}.send{border:0;border-radius:11px;width:38px;height:38px;background:linear-gradient(135deg,#9b8cff,#51ccdb);color:#07101c;font-size:23px;font-weight:800;cursor:pointer}.send:disabled{opacity:.4;cursor:not-allowed}.note{text-align:center;color:#75819b;font-size:10px;margin:10px 0 0}.notice{padding:11px 13px;border:1px solid #8d6b3e66;background:#8d6b3e18;color:#e7c58d;border-radius:12px;font-size:12px;line-height:1.5;margin-bottom:12px}.hidden{display:none}@media(max-width:700px){.shell{grid-template-columns:1fr}.side{display:none}.top{padding:0 18px;height:62px}.content{width:calc(100% - 28px);padding-top:26px}.prompts{grid-template-columns:1fr;gap:8px;margin-top:24px}.prompt{min-height:0;padding:13px}.welcome h1{font-size:39px}.composer-wrap{padding-bottom:12px}}
 .top-controls{display:flex;align-items:center;gap:10px}.account-button,.voice-button,.speak-button{border:1px solid #ffffff25;background:#ffffff0b;color:#e6edff;border-radius:11px;padding:9px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}.account-button:hover,.voice-button:hover,.speak-button:hover{border-color:#9c8cff}.voice-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.voice-status{font-size:10px;color:#8896b3}.voice-select{max-width:116px;background:#111a2b;color:#dce4f7;border:1px solid #ffffff25;border-radius:9px;padding:8px 7px;font-size:11px}.voice-button:disabled{opacity:.45;cursor:not-allowed}.speak-button{margin-top:10px;padding:6px 9px;font-size:11px}.auth-overlay{position:fixed;inset:0;z-index:20;background:#050914cc;display:grid;place-items:center;padding:18px;backdrop-filter:blur(12px)}.auth-card{width:min(420px,100%);background:#111a2b;border:1px solid #ffffff24;border-radius:20px;padding:25px;box-shadow:0 24px 90px #0009;position:relative}.auth-card h2{font-size:27px;margin:5px 0 18px}.auth-card label{display:block;color:#a9b6d0;font-size:12px;margin:12px 0}.auth-card input{display:block;width:100%;margin-top:7px;background:#091120;border:1px solid #ffffff20;border-radius:10px;padding:12px;color:#fff;font:inherit}.auth-submit{width:100%;margin-top:12px;padding:12px;border:0;border-radius:11px;background:linear-gradient(135deg,#9b8cff,#51ccdb);color:#07101c;font-weight:800;cursor:pointer}.auth-close{position:absolute;right:17px;top:13px;border:0;background:transparent;color:#dce4f7;font-size:24px;cursor:pointer}.auth-switch{display:block;margin:14px auto 0;border:0;background:transparent;color:#afa4ff;font:inherit;font-size:12px;cursor:pointer}.auth-note,.auth-error{font-size:11px;line-height:1.5;color:#8491aa}.auth-error{color:#ff9d9d;min-height:16px}.hidden{display:none!important}@media(max-width:700px){.top-controls{gap:6px}.account-button{padding:8px 9px}.voice-row{gap:7px}.voice-status{font-size:9px}}</style></head>
-<body><div class="shell"><aside class="side"><a class="brand" href="/"><span class="mark">C</span><span>Christy AI<small>RESEARCH</small></span></a><button class="new" id="newChat">＋ &nbsp; New chat</button><div class="sidefoot"><p><span class="dot"></span><span id="sideStatus">Checking AI service…</span></p><p>Christy AI 1 · Preview</p></div></aside><main class="main"><header class="top"><div class="model"><span class="orb">✦</span><div><strong>Christy AI 1</strong><small>AI assistant · Preview</small></div></div><div class="top-controls"><button class="account-button" id="accountButton" type="button">Sign in</button><span class="pill" id="status">Checking service…</span></div></header><section class="content"><div class="notice" id="notice">The website is online. The AI backend still needs to be connected before it can generate replies.</div><div class="welcome" id="welcome"><div class="symbol">✦</div><div class="eyebrow">CHRISTY AI RESEARCH</div><h1>What can I help<br><span>you with today?</span></h1><p class="copy">Ask a question, explore an idea, or start building something.</p><div class="prompts"><button class="prompt">Explain a difficult topic in simple words ↗</button><button class="prompt">Help me plan a project from scratch ↗</button><button class="prompt">Write and review some code ↗</button></div></div><div class="messages hidden" id="messages"></div><div class="composer-wrap"><form class="composer" id="form"><textarea id="input" rows="2" maxlength="20000" placeholder="Message Christy AI 1…" aria-label="Message Christy AI 1"></textarea><div class="foot"><div class="voice-row"><button class="voice-button" id="micButton" type="button">🎙 Speak</button><select class="voice-select" id="voiceLanguage" aria-label="Voice language"><option value="en-IN">English</option><option value="ml-IN">Malayalam</option><option value="hi-IN">Hindi</option></select><span class="voice-status" id="voiceStatus">Choose a language and speak</span></div><span>Enter to send · Shift + Enter</span><button class="send" id="send" type="submit" disabled>↑</button></div></form><p class="note">AI can make mistakes. Check important information.</p></div></section></main></div>
+<body><div class="shell"><aside class="side"><a class="brand" href="/"><span class="mark">C</span><span>Christy AI<small>RESEARCH</small></span></a><button class="new" id="newChat">＋ &nbsp; New chat</button><div class="sidefoot"><p><span class="dot"></span><span id="sideStatus">Checking AI service…</span></p><p>Christy AI 1 · Preview</p></div></aside><main class="main"><header class="top"><div class="model"><span class="orb">✦</span><div><strong>Christy AI 1</strong><small>AI assistant · Preview</small></div></div><div class="top-controls"><button class="account-button" id="accountButton" type="button">Sign in</button><span class="pill" id="status">Checking service…</span></div></header><section class="content"><div class="notice" id="notice">The website is online. The AI backend still needs to be connected before it can generate replies.</div><div class="welcome" id="welcome"><div class="symbol">✦</div><div class="eyebrow">CHRISTY AI RESEARCH</div><h1>What can I help<br><span>you with today?</span></h1><p class="copy">Ask a question, explore an idea, or start building something.</p><div class="prompts"><button class="prompt">Explain a difficult topic in simple words ↗</button><button class="prompt">Help me plan a project from scratch ↗</button><button class="prompt">Write and review some code ↗</button></div></div><divclass="messages hidden" id="messages"></div><div class="composer-wrap"><form class="composer" id="form"><textarea id="input" rows="2" maxlength="20000" placeholder="Message Christy AI 1…" aria-label="Message Christy AI 1"></textarea><div class="foot"><div class="voice-row"><button class="voice-button" id="micButton" type="button">🎙 Speak</button><select class="voice-select" id="voiceLanguage" aria-label="Voice language"><option value="en-IN">English</option><option value="ml-IN">Malayalam</option><option value="hi-IN">Hindi</option></select><span class="voice-status" id="voiceStatus">Choose a language and speak</span></div><span>Enter to send · Shift + Enter</span><button class="send" id="send" type="submit" disabled>↑</button></div></form><p class="note">AI can make mistakes. Check important information.</p></div></section></main></div>
 <div class="auth-overlay hidden" id="authOverlay" role="dialog" aria-modal="true" aria-labelledby="authTitle"><section class="auth-card"><button class="auth-close" id="authClose" type="button" aria-label="Close">×</button><p class="eyebrow">CHRISTY AI ACCOUNT</p><h2 id="authTitle">Sign in</h2><form id="authForm"><label id="nameField" class="hidden">Display name<input id="authName" type="text" minlength="2" maxlength="40" autocomplete="name"></label><label>Email address<input id="authEmail" type="email" maxlength="254" autocomplete="email" required></label><label>Password<input id="authPassword" type="password" minlength="10" maxlength="128" autocomplete="current-password" required></label><button class="auth-submit" id="authSubmit" type="submit">Sign in</button></form><button class="auth-switch" id="authSwitch" type="button">Create a free account</button><p class="auth-note">Use a unique password. Email verification is not enabled yet.</p><p class="auth-error" id="authError" role="alert"></p></section></div><script>
 let history=[];const input=document.getElementById('input'),send=document.getElementById('send'),form=document.getElementById('form'),messages=document.getElementById('messages'),welcome=document.getElementById('welcome'),notice=document.getElementById('notice');
 input.addEventListener('input',()=>send.disabled=!input.value.trim());
@@ -50,7 +50,110 @@ function publicUser(row) { return row ? { id: row.id, display_name: row.display_
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const headers =
+    const headers = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" };
+    const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), { status, headers: { ...headers, ...extra } });
 
---- TRUNCATED ---
-Response was ~7,858 tokens (limit: 6,000). Use more specific queries to reduce response size
+    if (url.pathname.startsWith("/api/auth/")) {
+      if (!env.DB) return json({ detail: "Account storage is not configured." }, 503);
+      const origin = request.headers.get("Origin");
+      if (origin && new URL(origin).origin !== url.origin) return json({ detail: "Cross-origin account requests are not allowed." }, 403);
+      if (url.pathname === "/api/auth/me" && request.method === "GET") {
+        try { const user = await getSessionUser(request, env); return json({ user: publicUser(user) }); }
+        catch { return json({ detail: "Could not read the account session." }, 503); }
+      }
+      if (url.pathname === "/api/auth/logout" && request.method === "POST") {
+        try { const token = cookieValue(request, "__Host-christy_session"); if (token) await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha256(token)).run(); return json({ ok: true }, 200, { "set-cookie": sessionCookie("", 0) }); }
+        catch { return json({ detail: "Could not sign out. Please try again." }, 503); }
+      }
+      if ((url.pathname === "/api/auth/register" || url.pathname === "/api/auth/login") && request.method === "POST") {
+        try {
+          if (await authRateLimited(request, env)) return json({ detail: "Too many account attempts. Please try again in 15 minutes." }, 429);
+          const body = await request.json();
+          const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+          const password = typeof body.password === "string" ? body.password : "";
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return json({ detail: "Enter a valid email address." }, 400);
+          if (password.length < 10 || password.length > 128) return json({ detail: "Password must be 10 to 128 characters." }, 400);
+          let user;
+          if (url.pathname === "/api/auth/register") {
+            const name = typeof body.display_name === "string" ? body.display_name.trim() : "";
+            if (name.length < 2 || name.length > 40) return json({ detail: "Name must be 2 to 40 characters." }, 400);
+            const id = crypto.randomUUID(); const salt = hex(crypto.getRandomValues(new Uint8Array(16))); const passwordHash = await passwordDigest(password, salt);
+            try { await env.DB.prepare("INSERT INTO users (id, display_name, email, password_salt, password_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)").bind(id, name, email, salt, passwordHash, new Date().toISOString()).run(); }
+            catch { return json({ detail: "An account with this email may already exist." }, 409); }
+            user = { id: id, display_name: name, email: email };
+          } else {
+            const row = await env.DB.prepare("SELECT id, display_name, email, password_salt, password_hash FROM users WHERE email = ? LIMIT 1").bind(email).first();
+            if (!row) return json({ detail: "Email or password is incorrect." }, 401);
+            const candidate = await passwordDigest(password, row.password_salt);
+            if (!safeEqual(candidate, row.password_hash)) return json({ detail: "Email or password is incorrect." }, 401);
+            user = publicUser(row);
+          }
+          const cookie = await createSession(env, user.id);
+          return json({ user: user }, 200, { "set-cookie": cookie });
+        } catch { return json({ detail: "Account request failed. Please try again." }, 503); }
+      }
+      return json({ detail: "Account route not found." }, 404);
+    }
+    if (url.pathname === "/api/health" && (request.method === "GET" || request.method === "HEAD")) {
+      let chatBackend = "not_connected";
+      if (env.AI_BACKEND_URL) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 3500);
+        try {
+          const healthUrl = new URL("/api/health", env.AI_BACKEND_URL);
+          const upstream = await fetch(healthUrl.toString(), { headers: { "accept": "application/json" }, signal: controller.signal });
+          const backend = await upstream.json().catch(() => ({}));
+          chatBackend = upstream.ok && backend.provider === "nano" && backend.provider_configured === true ? "nano_api" : "unavailable";
+        } catch { chatBackend = "unavailable"; }
+        finally { clearTimeout(timeout); }
+      }
+      return json({ status: "ok", website: "online", assistant: "Christy AI 1", chat_backend: chatBackend, provider: "Christy AI Research", model: "Christy AI 1 Nano", accounts: Boolean(env.DB), voice: "browser_native" });
+    }
+
+    if (url.pathname === "/api/chat" && request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers });
+    }
+
+    if (url.pathname === "/api/chat" && request.method === "POST") {
+      try {
+        const body = await request.json();
+        if (!Array.isArray(body.messages) || body.messages.length < 1 || body.messages.length > 40) {
+          return json({ detail: "Send between 1 and 40 chat messages." }, 400);
+        }
+        const messages = [];
+        for (const item of body.messages) {
+          if (!item || !["user", "assistant"].includes(item.role) || typeof item.content !== "string" || !item.content.trim() || item.content.length > 20000) {
+            return json({ detail: "Each message must have a valid role and non-empty text under 20,000 characters." }, 400);
+          }
+          messages.push({ role: item.role, content: item.content });
+        }
+        if (messages[messages.length - 1].role !== "user") {
+          return json({ detail: "The last message must be from the user." }, 400);
+        }
+        const prompt = [
+          { role: "system", content: "You are Christy AI 1, an AI assistant from Christy AI Research. Be helpful, accurate, clear, and friendly. If uncertain, say so. Do not claim to have performed actions you did not perform. Follow safety rules and do not provide instructions that facilitate harm." },
+          ...messages.slice(-30)
+        ];
+        if (!env.AI_BACKEND_URL) return json({ detail: "Christy AI model inference is not deployed yet. The site will not send your prompt to another AI provider." }, 503);
+        const target = new URL("/api/chat", env.AI_BACKEND_URL);
+        const upstream = await fetch(target.toString(), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: messages, use_web_search: false }) });
+        const payload = await upstream.json().catch(() => ({}));
+        return json(payload, upstream.status);
+      } catch (error) {
+        return json({ detail: "The AI service could not complete this request. Please try again shortly." }, 502);
+      }
+    }
+
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return new Response("Method not allowed", { status: 405 });
+    }
+    return new Response(request.method === "HEAD" ? null : page, {
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "strict-origin-when-cross-origin"
+      }
+    });
+  }
+};
