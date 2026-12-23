@@ -56,7 +56,20 @@ class ChristyNanoTests(unittest.TestCase):
         self.assertIn("<|USER|>\nExplain a short example\n<|ASSISTANT|>\n", prompt)
         self.assertEqual(question, "Explain a short example")
         self.assertLessEqual(len(encode_text(prompt)), 128)
-        self.assertNotIn("Earlier question", prompt)
+        self.assertIn("Earlier question", prompt)
+        self.assertIn("Earlier answer", prompt)
+
+    def test_prompt_drops_oldest_turns_before_truncating_latest_question(self):
+        history = [
+            {"role": "user", "content": "old context " * 20},
+            {"role": "assistant", "content": "old reply " * 20},
+            {"role": "user", "content": "Keep this latest question intact"},
+        ]
+        prompt, question = _build_prompt(history, 128)
+        self.assertNotIn("old context", prompt)
+        self.assertEqual(question, "Keep this latest question intact")
+        self.assertIn(question, prompt)
+        self.assertLessEqual(len(encode_text(prompt)), 128)
 
     def test_prompt_clips_long_text_without_losing_role_markers(self):
         prompt, question = _build_prompt(
