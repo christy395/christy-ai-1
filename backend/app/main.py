@@ -1,3 +1,5 @@
+import os
+from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException
@@ -21,6 +23,15 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )
+
+
+def _nano_checkpoint_configured() -> bool:
+    """Return true only when Nano has a usable local checkpoint or a HF repo configured."""
+    model_dir = os.environ.get("NANO_MODEL_DIR", "").strip()
+    if model_dir:
+        directory = Path(model_dir)
+        return (directory / "config.json").is_file() and (directory / "model.pt").is_file()
+    return bool(os.environ.get("NANO_HF_REPO", "").strip())
 
 
 class ChatMessage(BaseModel):
@@ -48,7 +59,7 @@ async def root() -> dict[str, str]:
 async def health() -> dict[str, object]:
     provider = settings.ai_provider.strip().lower()
     configured = {
-        "nano": bool(__import__("os").environ.get("NANO_HF_REPO") or __import__("os").environ.get("NANO_MODEL_DIR")),
+        "nano": _nano_checkpoint_configured(),
         "openai": bool(settings.openai_api_key),
         "anthropic": bool(settings.anthropic_api_key and settings.anthropic_model),
         "ollama": True,
@@ -64,6 +75,7 @@ async def health() -> dict[str, object]:
             else settings.ai_model
         ),
         "provider_configured": configured,
+        "model_status": "ready" if configured else "checkpoint_missing",
         "web_search_configured": bool(settings.tavily_api_key),
     }
 
