@@ -24,6 +24,10 @@ on:
     workflows: ["Train Christy AI 1 Nano"]
     types: [completed]
 
+concurrency:
+  group: christy-ai-1-vps-deploy
+  cancel-in-progress: false
+
 permissions:
   actions: read
   contents: read
