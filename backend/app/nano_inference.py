@@ -69,32 +69,57 @@ def load_nano():
 
 
 def _build_prompt(history, context_length):
-    """Preserve the newest user question and both role markers in the context."""
-    latest_user = next(
-        (
-            message.get("content", "")
-            for message in reversed(history)
-            if message.get("role") == "user"
-        ),
-        "",
-    )
-    if not isinstance(latest_user, str) or not latest_user.strip():
+    """Keep recent conversation turns while always preserving the newest question."""
+    messages = []
+    latest_user_index = None
+    for message in history:
+        if not isinstance(message, dict):
+            continue
+        role = message.get("role")
+        content = message.get("content", "")
+        if role not in {"user", "assistant"} or not isinstance(content, str):
+            continue
+        content = content.strip()
+        if not content:
+            continue
+        messages.append((role, content))
+        if role == "user":
+            latest_user_index = len(messages) - 1
+
+    if latest_user_index is None:
         raise ValueError("Nano needs a non-empty latest user message.")
 
-    prefix = "<|USER|>\n"
-    suffix = "\n<|ASSISTANT|>\n"
-    budget = context_length - len(encode_text(prefix + suffix))
-    if budget < 1:
-        raise ValueError("The Nano checkpoint context window is too small.")
+    # Ignore anything after the latest user turn and trim oldest context first.
+    messages = messages[: latest_user_index + 1]
+    latest_question = messages[-1][1]
 
-    # Truncate by UTF-8 bytes, not Python characters, because one model token
-    # represents one byte. Ignore an incomplete final code point after clipping.
-    question_bytes = latest_user.encode("utf-8", errors="replace")[:budget]
-    question = question_bytes.decode("utf-8", errors="ignore").strip()
-    if not question:
-        raise ValueError("The latest user message is empty after context clipping.")
-    return prefix + question + suffix, question
+    def render(items):
+        chunks = []
+        for role, content in items:
+            marker = "USER" if role == "user" else "ASSISTANT"
+            chunks.append(f"<|{marker}|>\n{content}\n")
+        chunks.append("<|ASSISTANT|>\n")
+        return "".join(chunks)
 
+    prompt = render(messages)
+    while len(messages) > 1 and len(encode_text(prompt)) > context_length:
+        messages.pop(0)
+        prompt = render(messages)
+
+    if len(encode_text(prompt)) > context_length:
+        prefix = "<|USER|>\n"
+        suffix = "\n<|ASSISTANT|>\n"
+        budget = context_length - len(encode_text(prefix + suffix))
+        if budget < 1:
+            raise ValueError("The Nano checkpoint context window is too small.")
+        question_bytes = latest_question.encode("utf-8", errors="replace")[:budget]
+        question = question_bytes.decode("utf-8", errors="ignore").strip()
+        if not question:
+            raise ValueError("The latest user message is empty after context clipping.")
+        prompt = prefix + question + suffix
+        return prompt, question
+
+    return prompt, latest_question
 
 def _clean_generated_text(raw_text):
     text = raw_text
