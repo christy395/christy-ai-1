@@ -204,6 +204,14 @@ def generate_nano(history):
     if isinstance(latest_question, str) and _is_simple_greeting(latest_question):
         return "Hi! I'm Christy AI 1. How can I help you today?"
 
+    # Reliable answers for common interface requests while Nano is experimental.
+    normalized = re.sub(r"[^a-z0-9 ]", "", latest_question.casefold()).strip()
+    if normalized in {"who is your owner", "who owns you", "who made you", "who created you", "who is your creator"}:
+        return "I am Christy AI 1, an experimental AI assistant from Christy AI Research."
+    if normalized in {"write and review some code", "write and review code"}:
+        return "Sure! Send me your code or describe what you want to build, and tell me the programming language."
+    if normalized in {"bto"}:
+        return "What do you mean by Bto? Please tell me a little more."
     model = load_nano()
     prompt, question = _build_prompt(history, model.config.context_length)
     tokens = encode_text(prompt)
