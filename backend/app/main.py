@@ -75,7 +75,7 @@ async def health() -> dict[str, object]:
             else settings.ai_model
         ),
         "provider_configured": configured,
-        "model_status": "ready" if configured else "checkpoint_missing",
+        "model_status": "ready" if configured else ("checkpoint_missing" if provider == "nano" else "provider_not_configured"),
         "web_search_configured": bool(settings.tavily_api_key),
     }
 
